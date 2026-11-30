@@ -41,7 +41,7 @@ The code follows a Domain-Driven-Design-inspired layering. REST and GraphQL are 
 Both REST and GraphQL use the same query services. Two pagination styles are available:
 
 - **Offset/limit** (`application.Page`), used by REST. Defaults are `offset=0` and `limit=20`, with a maximum `limit` of 100.
-- **Cursor** (`CursorPageParameter`, `CursorPager`, `DateTimeCursor`), used by GraphQL. The cursor is the item timestamp in epoch milliseconds: `updatedAt` for articles and `createdAt` for comments. A `first`/`last` of 0 or less falls back to 20, the maximum is 1000, and omitting both is an error. The service fetches `limit + 1` rows to compute `hasNextPage` (for `first`) or `hasPreviousPage` (for `last`); the opposite flag is always `false`. The article cursor SQL filters and sorts on `created_at`, while the cursor value is `updatedAt`. The comment cursor query (`CommentReadService.findByArticleIdWithCursor`) has no `LIMIT`.
+- **Cursor** (`CursorPageParameter`, `CursorPager`, `DateTimeCursor`), used by GraphQL. The cursor is the item timestamp in epoch milliseconds: `updatedAt` for articles and `createdAt` for comments. A `first`/`last` of 0 or less falls back to 20, the maximum is 1000, and omitting both is an error. The service fetches `limit + 1` rows to compute `hasNextPage` (for `first`) or `hasPreviousPage` (for `last`); the opposite flag is always `false`. The article cursor SQL filters and sorts on `created_at`, while the cursor value is `updatedAt`; these currently match only because `ArticleMapper.update` never writes `updated_at`. The comment cursor query (`CommentReadService.findByArticleIdWithCursor`) has no `LIMIT`.
 
 ## Validation
 

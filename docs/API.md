@@ -52,7 +52,7 @@ Known issue: `PUT /user` (and the GraphQL `updateUser` mutation) stores a new `p
 | `POST` | `/articles/{slug}/favorite` | required | | `200` `{"article": {...}}` |
 | `DELETE` | `/articles/{slug}/favorite` | required | | `200` `{"article": {...}}` |
 
-`article` object: `slug`, `title`, `description`, `body`, `tagList`, `createdAt`, `updatedAt`, `favorited`, `favoritesCount`, `author` (profile). The current implementation also serializes two fields that are not in the RealWorld spec: `id` and `cursor` (`{"data": "<updatedAt>"}`).
+`article` object: `slug`, `title`, `description`, `body`, `tagList`, `createdAt`, `updatedAt`, `favorited`, `favoritesCount`, `author` (profile). The current implementation also serializes two fields that are not in the RealWorld spec: `id` and `cursor` (`{"data": "<updatedAt>"}`). Known issue: `ArticleMapper.update` does not write `updated_at`, so `updatedAt` stays equal to `createdAt` after an edit.
 
 ### Comments
 
@@ -124,7 +124,7 @@ Validation example (`POST /users` with an invalid body):
 | `profile(username: String!)` | optional | `ProfilePayload` |
 | `tags` | – | `[String]` |
 
-Nested connections are also available: `Article.comments`, `Profile.articles`, `Profile.favorites` and `Profile.feed`. `Profile.feed` returns articles from the users that *the profile's owner* follows, not the caller's feed, and its `favorited`/`following` values are computed for the profile owner rather than the caller.
+Nested connections are also available: `Article.comments`, `Profile.articles`, `Profile.favorites` and `Profile.feed`. `Profile.feed` returns articles from the users that *the profile's owner* follows, not the caller's feed, and each article's `favorited` value is computed for the profile owner rather than the caller (`author.following` is still resolved for the caller).
 
 ### Mutations
 
@@ -149,7 +149,7 @@ Connections follow the Relay shape (`edges { cursor node }`, `pageInfo { startCu
 - Cursors are timestamps in epoch milliseconds: `updatedAt` for articles and `createdAt` for comments.
 - `pageInfo` only reports the direction you paged in: with `first`, `hasPreviousPage` is always `false`; with `last`, `hasNextPage` is always `false` (`CursorPager`).
 - Sizes above 1000 are capped at 1000. A size of 0 or less falls back to 20.
-- Known issues: article cursors carry `updatedAt`, but the SQL filters and sorts on `created_at`, so cursors for edited articles can skip or repeat items. `Article.comments` does not apply a SQL `LIMIT`, so it can return more than `first`/`last` items.
+- Known issues: article cursors carry `updatedAt`, but the SQL filters and sorts on `created_at`. Today the two are always equal because edits never write `updated_at` (see below), but the cursor would drift if that were fixed. `Article.comments` does not apply a SQL `LIMIT`, so it can return more than `first`/`last` items.
 
 ### Examples
 
