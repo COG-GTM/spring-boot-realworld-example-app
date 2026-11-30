@@ -80,7 +80,7 @@ VITE_API_BASE_URL=http://localhost:8080
 `src/services/api.ts` calls these backend REST endpoints (see [`../docs/API.md`](../docs/API.md)):
 
 - **Auth/user:** `POST /users`, `POST /users/login`, `GET /user`, `PUT /user`
-- **Articles:** `GET /articles`, `GET /articles/feed`, `GET/POST/PUT/DELETE /articles[/{slug}]`, `POST/DELETE /articles/{slug}/favorite`
+- **Articles:** `GET /articles`, `GET /articles/feed`, `POST /articles`, `GET/PUT/DELETE /articles/{slug}`, `POST/DELETE /articles/{slug}/favorite`
 - **Comments:** `GET/POST /articles/{slug}/comments`, `DELETE /articles/{slug}/comments/{id}`
 - **Profiles:** `GET /profiles/{username}`, `POST/DELETE /profiles/{username}/follow`
 - **Tags:** `GET /tags`

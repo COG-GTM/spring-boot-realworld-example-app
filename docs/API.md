@@ -95,8 +95,8 @@ curl 'localhost:8080/articles?tag=intro&limit=10'
 | Status | When | Body |
 | --- | --- | --- |
 | `401` | Missing or invalid token on a protected route | empty |
-| `403` | Authenticated but not allowed (editing someone else's article or comment) | empty |
-| `404` | Unknown article, comment or profile, or unfollowing a user you do not follow | empty |
+| `403` | Authenticated but not allowed (editing someone else's article or comment) | Spring Boot default error JSON: `{"timestamp", "status", "error", "path"}` |
+| `404` | Unknown article, comment or profile, or unfollowing a user you do not follow | Spring Boot default error JSON (same shape as `403`) |
 | `422` | Validation failure | `{"errors": {"<field>": ["<message>", ...]}}` |
 | `422` | Wrong email or password on login | `{"message": "invalid email or password"}` |
 
@@ -124,7 +124,7 @@ Validation example (`POST /users` with an invalid body):
 | `profile(username: String!)` | optional | `ProfilePayload` |
 | `tags` | – | `[String]` |
 
-Nested connections are also available: `Article.comments`, `Profile.articles`, `Profile.favorites` and `Profile.feed`. `Profile.feed` returns articles from the users that *the profile's owner* follows, not the caller's feed.
+Nested connections are also available: `Article.comments`, `Profile.articles`, `Profile.favorites` and `Profile.feed`. `Profile.feed` returns articles from the users that *the profile's owner* follows, not the caller's feed, and its `favorited`/`following` values are computed for the profile owner rather than the caller.
 
 ### Mutations
 
@@ -147,6 +147,7 @@ Connections follow the Relay shape (`edges { cursor node }`, `pageInfo { startCu
 
 - Pass `first` (with optional `after`) or `last` (with optional `before`). If neither is given, the field fails with an `INTERNAL` error wrapping `IllegalArgumentException`. If both are given, `first`/`after` win and `last`/`before` are ignored.
 - Cursors are timestamps in epoch milliseconds: `updatedAt` for articles and `createdAt` for comments.
+- `pageInfo` only reports the direction you paged in: with `first`, `hasPreviousPage` is always `false`; with `last`, `hasNextPage` is always `false` (`CursorPager`).
 - Sizes above 1000 are capped at 1000. A size of 0 or less falls back to 20.
 - Known issues: article cursors carry `updatedAt`, but the SQL filters and sorts on `created_at`, so cursors for edited articles can skip or repeat items. `Article.comments` does not apply a SQL `LIMIT`, so it can return more than `first`/`last` items.
 

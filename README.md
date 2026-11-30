@@ -44,7 +44,7 @@ React 18, TypeScript 5, Vite 5, React Router 6, Axios, Tailwind CSS 3. See [`fro
 ### Prerequisites
 
 - **JDK 11** for the backend. The build targets Java 11 and uses Gradle 7.4, which cannot run on JDK 18+. On JDK 17, compiling works but `spotlessJavaCheck` (and therefore `./gradlew build`) fails with a google-java-format `IllegalAccessError`. If your default JDK is not 11, point `JAVA_HOME` at a JDK 11 installation.
-- **Node.js 18+ and npm** only if you want to run the frontend (Vite 5 requires Node 18 or newer).
+- **Node.js 18.18+ or 20+ and npm** only if you want to run the frontend (the locked Vite 5 and typescript-eslint packages require `^18.18.0 || >=20.0.0`).
 
 ### Run the backend
 
