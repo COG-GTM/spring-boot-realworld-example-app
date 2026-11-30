@@ -20,18 +20,35 @@ import org.joda.time.DateTime;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 public class CommentAndFollowIndexMigrationTest extends DbTestBase {
   @Autowired private JdbcTemplate jdbcTemplate;
   @Autowired private SqlSessionFactory sqlSessionFactory;
 
+  private static final String INDEX_MIGRATION = "R__add_comment_and_follow_indexes.sql";
+
   @Test
-  public void should_record_v3_migration_as_successful() {
+  public void should_record_repeatable_index_migration_as_successful() {
     Boolean success =
         jdbcTemplate.queryForObject(
-            "select success from flyway_schema_history where version = '3'", Boolean.class);
+            "select success from flyway_schema_history where script = ? and version is null",
+            Boolean.class,
+            INDEX_MIGRATION);
     Assertions.assertEquals(Boolean.TRUE, success);
+  }
+
+  @Test
+  public void should_rerun_index_migration_without_error() {
+    ResourceDatabasePopulator populator =
+        new ResourceDatabasePopulator(new ClassPathResource("db/migration/" + INDEX_MIGRATION));
+    populator.execute(jdbcTemplate.getDataSource());
+    populator.execute(jdbcTemplate.getDataSource());
+
+    assertThat(indexNames("comments"), hasItem("idx_comments_article_id"));
+    assertThat(indexNames("follows"), hasItem("idx_follows_user_id_follow_id"));
   }
 
   @Test
