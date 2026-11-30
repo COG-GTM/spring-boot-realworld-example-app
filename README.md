@@ -93,7 +93,7 @@ The API is then available at http://localhost:8081. The SQLite file lives inside
 
 ### Use another RealWorld frontend
 
-Any RealWorld-compliant frontend can be pointed at `http://localhost:8080` (**not** `http://localhost:8080/api`, as some frontend docs suggest). CORS is open to all origins.
+Any RealWorld-compliant frontend can be pointed at `http://localhost:8080` (**not** `http://localhost:8080/api`, as some frontend docs suggest). CORS is open to all origins. Clients must send `tagList` (use `[]`) when creating articles; omitting it returns `500` (see [`docs/API.md`](docs/API.md#articles)).
 
 ## Configuration
 

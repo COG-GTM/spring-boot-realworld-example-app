@@ -130,7 +130,7 @@ Nested connections are also available: `Article.comments`, `Profile.articles`, `
 
 | Mutation | Auth | Returns |
 | --- | --- | --- |
-| `createUser(input: CreateUserInput)` | – | `UserResult` (`UserPayload` or `Error` with per-field `errors`) |
+| `createUser(input: CreateUserInput)` | – | `UserResult` (`UserPayload` or `Error` with per-field `errors`). `input` is nullable in the schema, but omitting it causes an `INTERNAL` `NullPointerException` error. |
 | `login(email, password)` | – | `UserPayload` |
 | `updateUser(changes: UpdateUserInput!)` | required | `UserPayload` |
 | `followUser(username)` / `unfollowUser(username)` | required | `ProfilePayload` |
@@ -149,7 +149,7 @@ Connections follow the Relay shape (`edges { cursor node }`, `pageInfo { startCu
 - Cursors are timestamps in epoch milliseconds: `updatedAt` for articles and `createdAt` for comments.
 - `pageInfo` only reports the direction you paged in: with `first`, `hasPreviousPage` is always `false`; with `last`, `hasNextPage` is always `false` (`CursorPager`).
 - Sizes above 1000 are capped at 1000. A size of 0 or less falls back to 20.
-- Known issues: article cursors carry `updatedAt`, but the SQL filters and sorts on `created_at`. Today the two are always equal because edits never write `updated_at` (see below), but the cursor would drift if that were fixed. `Article.comments` does not apply a SQL `LIMIT`, so it can return more than `first`/`last` items.
+- Known issues: article cursors carry `updatedAt`, but the SQL filters and sorts on `created_at`. Today the two are always equal because edits never write `updated_at` (see below), but the cursor would drift if that were fixed. `Article.comments` does not apply a SQL `LIMIT`, so it can return more than `first`/`last` items. `feed` and `Profile.feed` apply the SQL `LIMIT` to article-tag joined rows, so with multi-tag articles a page can hold fewer articles and report no further page while more articles remain.
 
 ### Examples
 
@@ -175,7 +175,7 @@ query {
 
 ```graphql
 mutation {
-  createArticle(input: {title: "Hello", description: "First post", body: "...", tagList: ["intro"]}) {
+  createArticle(input: {title: "Hello GraphQL", description: "First post", body: "...", tagList: ["intro"]}) {
     article { slug createdAt }
   }
 }
