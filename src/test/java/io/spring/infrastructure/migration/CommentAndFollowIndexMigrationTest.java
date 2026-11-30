@@ -52,7 +52,7 @@ public class CommentAndFollowIndexMigrationTest extends DbTestBase {
         mappedQueryPlan(
             "io.spring.infrastructure.mybatis.readservice.CommentReadService.findByArticleId",
             params("articleId", "123")),
-        containsString("idx_comments_article_id"));
+        containsString("idx_comments_article_id (article_id=?)"));
   }
 
   @Test
@@ -65,7 +65,7 @@ public class CommentAndFollowIndexMigrationTest extends DbTestBase {
                 "123",
                 "page",
                 new CursorPageParameter<>(new DateTime(), 20, Direction.NEXT))),
-        containsString("idx_comments_article_id"));
+        containsString("idx_comments_article_id (article_id=?)"));
   }
 
   @Test
@@ -92,7 +92,7 @@ public class CommentAndFollowIndexMigrationTest extends DbTestBase {
         mappedQueryPlan(
             "io.spring.infrastructure.mybatis.readservice.UserRelationshipQueryService.followedUsers",
             params("userId", "a")),
-        containsString("idx_follows_user_id_follow_id"));
+        containsString("idx_follows_user_id_follow_id (user_id=?)"));
   }
 
   @Test
