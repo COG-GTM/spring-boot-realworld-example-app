@@ -5,8 +5,14 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 
+import io.spring.core.user.FollowRelation;
 import io.spring.infrastructure.DbTestBase;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import org.apache.ibatis.mapping.BoundSql;
+import org.apache.ibatis.session.SqlSessionFactory;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +20,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 public class CommentAndFollowIndexMigrationTest extends DbTestBase {
   @Autowired private JdbcTemplate jdbcTemplate;
+  @Autowired private SqlSessionFactory sqlSessionFactory;
 
   @Test
   public void should_record_v3_migration_as_successful() {
@@ -38,28 +45,45 @@ public class CommentAndFollowIndexMigrationTest extends DbTestBase {
   @Test
   public void should_use_comment_index_when_listing_comments_by_article() {
     assertThat(
-        queryPlan("select C.id from comments C where C.article_id = '123'"),
+        mappedQueryPlan(
+            "io.spring.infrastructure.mybatis.readservice.CommentReadService.findByArticleId",
+            params("articleId", "123")),
         containsString("idx_comments_article_id"));
   }
 
   @Test
   public void should_use_follow_index_when_checking_relationship() {
     assertThat(
-        queryPlan("select count(1) from follows where user_id = 'a' and follow_id = 'b'"),
+        mappedQueryPlan(
+            "io.spring.infrastructure.mybatis.readservice.UserRelationshipQueryService.isUserFollowing",
+            params("userId", "a", "anotherUserId", "b")),
         containsString("idx_follows_user_id_follow_id"));
   }
 
   @Test
   public void should_use_follow_index_when_listing_followed_users() {
     assertThat(
-        queryPlan("select F.follow_id from follows F where F.user_id = 'a'"),
+        mappedQueryPlan(
+            "io.spring.infrastructure.mybatis.readservice.UserRelationshipQueryService.followedUsers",
+            params("userId", "a")),
+        containsString("idx_follows_user_id_follow_id"));
+  }
+
+  @Test
+  public void should_use_follow_index_when_finding_relationship() {
+    assertThat(
+        mappedQueryPlan(
+            "io.spring.infrastructure.mybatis.mapper.UserMapper.findRelation",
+            params("userId", "a", "targetId", "b")),
         containsString("idx_follows_user_id_follow_id"));
   }
 
   @Test
   public void should_use_follow_index_when_deleting_relationship() {
     assertThat(
-        queryPlan("delete from follows where user_id = 'a' and follow_id = 'b'"),
+        mappedQueryPlan(
+            "io.spring.infrastructure.mybatis.mapper.UserMapper.deleteRelation",
+            params("followRelation", new FollowRelation("a", "b"))),
         containsString("idx_follows_user_id_follow_id"));
   }
 
@@ -86,8 +110,21 @@ public class CommentAndFollowIndexMigrationTest extends DbTestBase {
         "select name from pragma_index_info(?) order by seqno", String.class, index);
   }
 
-  private String queryPlan(String sql) {
+  private Map<String, Object> params(Object... keyValues) {
+    Map<String, Object> params = new HashMap<>();
+    for (int i = 0; i < keyValues.length; i += 2) {
+      params.put((String) keyValues[i], keyValues[i + 1]);
+    }
+    return params;
+  }
+
+  private String mappedQueryPlan(String statementId, Map<String, Object> params) {
+    BoundSql boundSql =
+        sqlSessionFactory.getConfiguration().getMappedStatement(statementId).getBoundSql(params);
+    Object[] args = Collections.nCopies(boundSql.getParameterMappings().size(), "x").toArray();
     return String.join(
-        "\n", jdbcTemplate.query("explain query plan " + sql, (rs, i) -> rs.getString("detail")));
+        "\n",
+        jdbcTemplate.query(
+            "explain query plan " + boundSql.getSql(), (rs, i) -> rs.getString("detail"), args));
   }
 }
