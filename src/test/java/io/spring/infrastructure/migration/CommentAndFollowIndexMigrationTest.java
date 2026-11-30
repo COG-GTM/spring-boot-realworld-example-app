@@ -57,7 +57,7 @@ public class CommentAndFollowIndexMigrationTest extends DbTestBase {
         mappedQueryPlan(
             "io.spring.infrastructure.mybatis.readservice.UserRelationshipQueryService.isUserFollowing",
             params("userId", "a", "anotherUserId", "b")),
-        containsString("idx_follows_user_id_follow_id"));
+        containsString("idx_follows_user_id_follow_id (user_id=? AND follow_id=?)"));
   }
 
   @Test
@@ -75,7 +75,7 @@ public class CommentAndFollowIndexMigrationTest extends DbTestBase {
         mappedQueryPlan(
             "io.spring.infrastructure.mybatis.mapper.UserMapper.findRelation",
             params("userId", "a", "targetId", "b")),
-        containsString("idx_follows_user_id_follow_id"));
+        containsString("idx_follows_user_id_follow_id (user_id=? AND follow_id=?)"));
   }
 
   @Test
@@ -84,7 +84,7 @@ public class CommentAndFollowIndexMigrationTest extends DbTestBase {
         mappedQueryPlan(
             "io.spring.infrastructure.mybatis.mapper.UserMapper.deleteRelation",
             params("followRelation", new FollowRelation("a", "b"))),
-        containsString("idx_follows_user_id_follow_id"));
+        containsString("idx_follows_user_id_follow_id (user_id=? AND follow_id=?)"));
   }
 
   @Test
