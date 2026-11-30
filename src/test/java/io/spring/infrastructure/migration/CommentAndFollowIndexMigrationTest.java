@@ -5,14 +5,18 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 
+import io.spring.application.CursorPageParameter;
+import io.spring.application.CursorPager.Direction;
 import io.spring.core.user.FollowRelation;
 import io.spring.infrastructure.DbTestBase;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.apache.ibatis.mapping.BoundSql;
 import org.apache.ibatis.session.SqlSessionFactory;
+import org.joda.time.DateTime;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -49,6 +53,28 @@ public class CommentAndFollowIndexMigrationTest extends DbTestBase {
             "io.spring.infrastructure.mybatis.readservice.CommentReadService.findByArticleId",
             params("articleId", "123")),
         containsString("idx_comments_article_id"));
+  }
+
+  @Test
+  public void should_use_comment_index_when_paging_comments_by_article() {
+    assertThat(
+        mappedQueryPlan(
+            "io.spring.infrastructure.mybatis.readservice.CommentReadService.findByArticleIdWithCursor",
+            params(
+                "articleId",
+                "123",
+                "page",
+                new CursorPageParameter<>(new DateTime(), 20, Direction.NEXT))),
+        containsString("idx_comments_article_id"));
+  }
+
+  @Test
+  public void should_use_follow_index_when_batch_checking_followed_authors() {
+    assertThat(
+        mappedQueryPlan(
+            "io.spring.infrastructure.mybatis.readservice.UserRelationshipQueryService.followingAuthors",
+            params("userId", "a", "ids", Arrays.asList("b", "c"))),
+        containsString("idx_follows_user_id_follow_id (user_id=? AND follow_id=?)"));
   }
 
   @Test
