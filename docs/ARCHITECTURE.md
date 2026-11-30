@@ -41,14 +41,14 @@ The code follows a Domain-Driven-Design-inspired layering. REST and GraphQL are 
 Both REST and GraphQL use the same query services. Two pagination styles are available:
 
 - **Offset/limit** (`application.Page`), used by REST. Defaults are `offset=0` and `limit=20`, with a maximum `limit` of 100.
-- **Cursor** (`CursorPageParameter`, `CursorPager`, `DateTimeCursor`), used by GraphQL. The cursor is the item timestamp in epoch milliseconds: `updatedAt` for articles and `createdAt` for comments. The default page size is 20 and the maximum is 1000. The service fetches `limit + 1` rows to compute `hasNextPage`/`hasPreviousPage`. The article cursor SQL filters and sorts on `created_at`, while the cursor value is `updatedAt`. The comment cursor query (`CommentReadService.findByArticleIdWithCursor`) has no `LIMIT`.
+- **Cursor** (`CursorPageParameter`, `CursorPager`, `DateTimeCursor`), used by GraphQL. The cursor is the item timestamp in epoch milliseconds: `updatedAt` for articles and `createdAt` for comments. A `first`/`last` of 0 or less falls back to 20, the maximum is 1000, and omitting both is an error. The service fetches `limit + 1` rows to compute `hasNextPage`/`hasPreviousPage`. The article cursor SQL filters and sorts on `created_at`, while the cursor value is `updatedAt`. The comment cursor query (`CommentReadService.findByArticleIdWithCursor`) has no `LIMIT`.
 
 ## Validation
 
 Input objects use Bean Validation:
 
 - `RegisterParam`: `email` (not blank, valid email, unique via `@DuplicatedEmailConstraint`), `username` (not blank, unique via `@DuplicatedUsernameConstraint`), `password` (not blank).
-- `UpdateUserParam`: `email` must be a valid email. `UserService` checks email/username uniqueness against other users through `UpdateUserConstraint`.
+- `UpdateUserParam`: `email` must be a valid email (checked only for REST, via `@Valid` in `CurrentUserApi`; GraphQL `updateUser` skips it because `UpdateUserCommand.param` is not `@Valid`). `UserService` checks email/username uniqueness against other users through `UpdateUserConstraint`.
 - `NewArticleParam`: `title` (not blank, and the derived slug must be unique via `@DuplicatedArticleConstraint`), `description` and `body` (not blank).
 - `CommentsApi.NewCommentParam`: `body` must not be blank.
 
@@ -63,7 +63,7 @@ Command services are annotated with `@Validated`, so violations raise `Constrain
 
 ## Persistence
 
-- **Database.** SQLite, configured by `spring.datasource.url` (`jdbc:sqlite:dev.db` by default and an in-memory database in tests).
+- **Database.** SQLite, configured by `spring.datasource.url` (`jdbc:sqlite:dev.db` by default). Tests extending `DbTestBase` use the `test` profile and an in-memory database; `RealworldApplicationTests` uses the default profile and `dev.db`.
 - **Schema.** A single Flyway migration, `src/main/resources/db/migration/V1__create_tables.sql`, creates the tables `users`, `articles`, `article_favorites`, `follows`, `tags`, `article_tags` and `comments`.
 - **MyBatis.** Mapper XML files are loaded from `classpath:mapper/*.xml`. `DateTimeHandler` maps Joda `DateTime` to SQL timestamps, and underscore-to-camelCase mapping is enabled.
 - **Transactions.** `MyBatisConfig` enables `@EnableTransactionManagement`, and `MyBatisArticleRepository.save` is `@Transactional`.
@@ -75,7 +75,7 @@ Command services are annotated with `@Validated`, so violations raise `Constrain
 - `JwtTokenFilter` reads `Authorization: Token <jwt>` (any scheme word is accepted, since the filter only takes the second whitespace-separated part). It validates the token with `DefaultJwtService` (HS512, `jwt.secret`, `jwt.sessionTime` seconds), loads the `User`, and sets it as the authentication principal.
 - An unauthenticated request to a protected REST route gets `401` with an empty body (`HttpStatusEntryPoint`).
 - `/graphql` itself is public, so each GraphQL resolver enforces authentication. Mutations that need a user throw `graphql.exception.AuthenticationException`, which is not mapped by `GraphQLCustomizeExceptionHandler` and therefore surfaces as an `INTERNAL` GraphQL error. `updateUser` returns `null` for anonymous callers. `me` returns `null` when the token does not authenticate, but requires the `Authorization` header to be present. The `feed` query does not check for a user and fails with a `NullPointerException` when called anonymously.
-- Passwords are hashed with `BCryptPasswordEncoder`.
+- Passwords are hashed with `BCryptPasswordEncoder` at registration. `UserService.updateUser` does not hash a changed password, so it is stored as plain text and later logins with it fail.
 
 ## GraphQL code generation
 

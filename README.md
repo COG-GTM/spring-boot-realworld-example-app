@@ -108,7 +108,7 @@ Runtime configuration lives in [`src/main/resources/application.properties`](src
 | `jwt.sessionTime` | `86400` | Token lifetime in seconds (24 h). |
 | `mybatis.*` | see file | Mapper XML location (`mapper/*.xml`), type handlers, camelCase mapping. |
 
-Tests use [`application-test.properties`](src/main/resources/application-test.properties), which switches to an in-memory SQLite database.
+Tests that extend `DbTestBase` activate the `test` profile ([`application-test.properties`](src/main/resources/application-test.properties)), which switches to an in-memory SQLite database. `RealworldApplicationTests` uses the default profile, so it starts against `dev.db`.
 
 ## API overview
 
@@ -146,7 +146,7 @@ Schema: [`src/main/resources/schema/schema.graphqls`](src/main/resources/schema/
 - **Queries:** `article`, `articles`, `feed`, `me`, `profile`, `tags`
 - **Mutations:** `createUser`, `login`, `updateUser`, `followUser`, `unfollowUser`, `createArticle`, `updateArticle`, `favoriteArticle`, `unfavoriteArticle`, `deleteArticle`, `addComment`, `deleteComment`
 
-List fields (`articles`, `feed`, `Profile.articles`/`favorites`/`feed`, `Article.comments`) are Relay-style connections with cursor pagination. Exactly one of `first` or `last` must be provided.
+List fields (`articles`, `feed`, `Profile.articles`/`favorites`/`feed`, `Article.comments`) are Relay-style connections with cursor pagination. Pass `first` or `last`: omitting both fails, and if both are given `first` wins.
 
 ```bash
 curl -X POST http://localhost:8080/graphql \
@@ -207,7 +207,7 @@ Java types for the GraphQL schema (e.g. `io.spring.graphql.types.*`, `DgsConstan
 ./gradlew spotlessJavaApply  # Reformat Java sources
 ```
 
-CI ([`.github/workflows/gradle.yml`](.github/workflows/gradle.yml)) runs `./gradlew clean test` on JDK 11 for every push and pull request. The frontend is not built in CI.
+CI ([`.github/workflows/gradle.yml`](.github/workflows/gradle.yml)) is meant to run `./gradlew clean test` on JDK 11 for every push and pull request. It currently fails before any step runs because GitHub rejects the retired `actions/cache@v2`. The frontend is not built in CI.
 
 ## Further documentation
 

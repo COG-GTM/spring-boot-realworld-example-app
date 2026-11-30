@@ -12,7 +12,7 @@ These are implemented in `src/pages` and `src/components`:
 - **Comments.** List, add and delete comments on an article.
 - **Social.** Favorite or unfavorite articles and follow or unfollow authors.
 - **Profiles.** User info with "My Articles" and "Favorited Articles" tabs.
-- **Settings.** Update image, username, bio, email and password.
+- **Settings.** Update image, username, bio, email and password. Note: the backend currently stores an updated password without hashing it, so logging in with the new password fails (see [`docs/API.md`](../docs/API.md#users-and-authentication)).
 
 ## Technology stack
 
@@ -28,7 +28,7 @@ From [`package.json`](package.json):
 
 ### Prerequisites
 
-- Node.js 18+ and npm (required by Vite 5)
+- Node.js 18.18+ or 20+ and npm (the locked Vite 5 and typescript-eslint packages require `^18.18.0 || >=20.0.0`)
 - The backend running on http://localhost:8080 (`./gradlew bootRun` from the repository root)
 
 ### Install and run

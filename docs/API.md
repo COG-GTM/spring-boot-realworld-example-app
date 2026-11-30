@@ -27,6 +27,8 @@ The backend serves the [RealWorld API](https://realworld-docs.netlify.app/specif
 
 `user` object: `email`, `username`, `bio`, `image`, `token`. New users get the avatar from `image.default`.
 
+Known issue: `PUT /user` (and the GraphQL `updateUser` mutation) stores a new `password` as plain text, while login compares against a BCrypt hash. After a password change, logging in with the new password fails with `422`.
+
 ### Profiles
 
 | Method | Path | Auth | Success |
@@ -42,7 +44,7 @@ The backend serves the [RealWorld API](https://realworld-docs.netlify.app/specif
 | Method | Path | Auth | Notes | Success |
 | --- | --- | --- | --- | --- |
 | `GET` | `/articles` | optional | Query params: `tag`, `author`, `favorited` (username), `offset` (default 0), `limit` (default 20, max 100). Newest first. | `200` `{"articles": [...], "articlesCount": n}` |
-| `GET` | `/articles/feed` | required | Articles by users the caller follows. `offset`, `limit` as above. The query has no `ORDER BY`, so order is not guaranteed. | `200` same shape |
+| `GET` | `/articles/feed` | required | Articles by users the caller follows. `offset`, `limit` as above. The query has no `ORDER BY`, so order is not guaranteed. `offset`/`limit` apply to article-tag joined rows rather than articles, so with multi-tag articles a page can hold fewer articles and partial `tagList`s. | `200` same shape |
 | `POST` | `/articles` | required | `{"article": {"title", "description", "body", "tagList"}}`. The title must produce a unique slug. Send `tagList` (use `[]` for no tags): omitting it currently causes a `500`. | `200` `{"article": {...}}` |
 | `GET` | `/articles/{slug}` | optional | | `200` `{"article": {...}}` |
 | `PUT` | `/articles/{slug}` | required, author only | `{"article": {"title"?, "description"?, "body"?}}`. A new title regenerates the slug. Tags cannot be updated. | `200` `{"article": {...}}` |
@@ -60,7 +62,7 @@ The backend serves the [RealWorld API](https://realworld-docs.netlify.app/specif
 | `POST` | `/articles/{slug}/comments` | required | `{"comment": {"body"}}` | `201` `{"comment": {...}}` |
 | `DELETE` | `/articles/{slug}/comments/{id}` | required, comment author or article author | | `204` |
 
-`comment` object: `id`, `body`, `createdAt`, `updatedAt`, `author` (profile).
+`comment` object: `id`, `body`, `createdAt`, `updatedAt`, `author` (profile), plus a non-spec `cursor` (`{"data": "<createdAt>"}`).
 
 ### Tags
 
@@ -145,7 +147,7 @@ Connections follow the Relay shape (`edges { cursor node }`, `pageInfo { startCu
 
 - Pass `first` (with optional `after`) or `last` (with optional `before`). If neither is given, the field fails with an `INTERNAL` error wrapping `IllegalArgumentException`. If both are given, `first`/`after` win and `last`/`before` are ignored.
 - Cursors are timestamps in epoch milliseconds: `updatedAt` for articles and `createdAt` for comments.
-- Page size defaults to 20 and is capped at 1000.
+- Sizes above 1000 are capped at 1000. A size of 0 or less falls back to 20.
 - Known issues: article cursors carry `updatedAt`, but the SQL filters and sorts on `created_at`, so cursors for edited articles can skip or repeat items. `Article.comments` does not apply a SQL `LIMIT`, so it can return more than `first`/`last` items.
 
 ### Examples
@@ -182,4 +184,4 @@ mutation {
 
 - Login failure (`InvalidAuthenticationException`) → error with `errorType: UNAUTHENTICATED`.
 - Validation failure (`ConstraintViolationException`) → `BAD_REQUEST` error whose `extensions` hold the per-field messages. `createUser` instead returns the `Error` union member as data.
-- Missing authentication on mutations (`graphql.exception.AuthenticationException`), the `first`/`last` check, and other exceptions → the DGS default handler, which returns `errorType: INTERNAL` with the Java exception in `message`.
+- Missing authentication on mutations (`graphql.exception.AuthenticationException`; `updateUser` instead returns `null` with no error), the `first`/`last` check, and other exceptions → the DGS default handler, which returns `errorType: INTERNAL` with the Java exception in `message`.
