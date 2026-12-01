@@ -44,7 +44,7 @@ It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without
 
 # Getting started
 
-You'll need a JDK between 14 and 17 installed (the Gradle 7.4 wrapper does not run on JDK 18+).
+You'll need a JDK between 14 and 17 installed (the Gradle 7.4 wrapper does not run on JDK 18+). Use JDK 14 or 15 for `./gradlew build` and the Spotless formatting tasks; the configured google-java-format crashes on JDK 16+.
 
     ./gradlew bootRun
 
