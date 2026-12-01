@@ -132,6 +132,29 @@ public class RateLimitingFilterTest {
   }
 
   @Test
+  public void should_apply_login_limit_to_encoded_and_variant_paths() {
+    String ip = "10.0.0.4";
+    for (int i = 0; i < AUTH_LIMIT; i++) {
+      login(ip).then().statusCode(200);
+    }
+
+    for (String path : Arrays.asList("/us%65rs/login", "/users/login/", "/users/login;x=1")) {
+      given()
+          .postProcessors(
+              request -> {
+                request.setRemoteAddr(ip);
+                return request;
+              })
+          .contentType("application/json")
+          .body(loginBody())
+          .when()
+          .post(path)
+          .then()
+          .statusCode(429);
+    }
+  }
+
+  @Test
   public void should_keep_independent_buckets_per_ip() {
     String exhausted = "10.0.1.1";
     String other = "10.0.1.2";
