@@ -78,8 +78,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     String clientKey = strict ? ipKey(request) : resolveClientKey(request);
     String bucketKey = (strict ? route : DEFAULT_ROUTE) + "|" + clientKey;
 
-    Bucket bucket = bucketFor(bucketKey, strict ? authCapacity : defaultCapacity);
-    ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
+    ConsumptionProbe probe = consume(bucketKey, strict ? authCapacity : defaultCapacity);
 
     if (probe.isConsumed()) {
       response.setHeader(REMAINING_HEADER, String.valueOf(probe.getRemainingTokens()));
@@ -104,30 +103,37 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     return "ip:" + request.getRemoteAddr();
   }
 
-  private Bucket bucketFor(String bucketKey, long capacity) {
-    Bucket bucket = buckets.get(bucketKey);
-    if (bucket != null) {
-      return bucket;
-    }
+  private ConsumptionProbe consume(String bucketKey, long capacity) {
     long last = lastEvictionNanos.get();
     if (buckets.size() >= EVICTION_THRESHOLD
+        && !buckets.containsKey(bucketKey)
         && System.nanoTime() - last >= period.toNanos()
         && lastEvictionNanos.compareAndSet(last, System.nanoTime())) {
       evictIdleBuckets();
     }
-    return buckets.computeIfAbsent(bucketKey, k -> newBucket(capacity));
+    // Consuming inside compute() keeps it atomic with eviction, so a charged bucket is never
+    // dropped.
+    ConsumptionProbe[] probe = new ConsumptionProbe[1];
+    buckets.compute(
+        bucketKey,
+        (k, existing) -> {
+          Bucket bucket = existing != null ? existing : newBucket(capacity);
+          probe[0] = bucket.tryConsumeAndReturnRemaining(1);
+          return bucket;
+        });
+    return probe[0];
   }
 
   /** Drops fully refilled buckets; they behave exactly like a newly created bucket. */
   void evictIdleBuckets() {
-    buckets
-        .entrySet()
-        .removeIf(
-            entry ->
-                entry.getValue().getAvailableTokens()
-                    >= (entry.getKey().startsWith(DEFAULT_ROUTE + "|")
-                        ? defaultCapacity
-                        : authCapacity));
+    for (String key : buckets.keySet()) {
+      buckets.computeIfPresent(
+          key, (k, bucket) -> bucket.getAvailableTokens() >= capacityFor(k) ? null : bucket);
+    }
+  }
+
+  private long capacityFor(String bucketKey) {
+    return bucketKey.startsWith(DEFAULT_ROUTE + "|") ? defaultCapacity : authCapacity;
   }
 
   int bucketCount() {
