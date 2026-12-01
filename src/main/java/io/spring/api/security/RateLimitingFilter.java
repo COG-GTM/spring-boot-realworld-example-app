@@ -35,8 +35,8 @@ import org.springframework.web.util.UrlPathHelper;
  *
  * <p>Clients are identified by user id when the request carries a valid JWT, otherwise by remote
  * address. {@code POST /users} and {@code POST /users/login} get a strict bandwidth with their own
- * bucket per remote address (a token never moves these anonymous endpoints to another bucket); every other request (including {@code /graphql}) shares one moderate bucket
- * per client.
+ * bucket per remote address (a token never moves these anonymous endpoints to another bucket);
+ * every other request (including {@code /graphql}) shares one moderate bucket per client.
  *
  * <p>Buckets live in this JVM's memory: they reset on restart and are not shared between instances,
  * which is fine for this single-node SQLite app. A clustered deployment needs a distributed

@@ -21,7 +21,7 @@ public class RateLimitingFilterEvictionTest {
     ReflectionTestUtils.setField(filter, "jwtService", mock(JwtService.class));
     ReflectionTestUtils.setField(filter, "authCapacity", 5L);
     ReflectionTestUtils.setField(filter, "defaultCapacity", 100L);
-    ReflectionTestUtils.setField(filter, "period", Duration.ofMillis(50));
+    ReflectionTestUtils.setField(filter, "period", Duration.ofMillis(300));
   }
 
   @Test
@@ -30,8 +30,10 @@ public class RateLimitingFilterEvictionTest {
     send("GET", "/tags", "10.0.0.2");
     assertEquals(2, filter.bucketCount());
 
-    Thread.sleep(100);
-    send("GET", "/tags", "10.0.0.3");
+    Thread.sleep(400);
+    for (int i = 0; i < 5; i++) {
+      send("POST", "/users/login", "10.0.0.3");
+    }
     filter.evictIdleBuckets();
 
     assertEquals(1, filter.bucketCount());

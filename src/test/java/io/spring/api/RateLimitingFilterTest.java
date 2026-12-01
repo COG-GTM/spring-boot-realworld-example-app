@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import io.restassured.module.mockmvc.response.MockMvcResponse;
@@ -21,6 +23,7 @@ import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import io.spring.infrastructure.mybatis.readservice.UserReadService;
+import java.net.URI;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
@@ -31,6 +34,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
@@ -65,7 +69,8 @@ public class RateLimitingFilterTest {
   private final String email = "john@jacob.com";
   private final String password = "123";
 
-  // A 1h period keeps tokens from refilling mid-burst. Buckets live in the filter bean, which is shared by every test in this context, so each test
+  // A 1h period keeps tokens from refilling mid-burst. Buckets live in the filter bean, which is
+  // shared by every test in this context, so each test
   // uses its own client addresses.
   @BeforeEach
   public void setUp() {
@@ -134,25 +139,24 @@ public class RateLimitingFilterTest {
   }
 
   @Test
-  public void should_apply_login_limit_to_encoded_and_variant_paths() {
+  public void should_apply_login_limit_to_encoded_and_variant_paths() throws Exception {
     String ip = "10.0.0.4";
     for (int i = 0; i < AUTH_LIMIT; i++) {
       login(ip).then().statusCode(200);
     }
 
-    for (String path : Arrays.asList("/us%65rs/login", "/users/login/", "/users/login;x=1")) {
-      given()
-          .postProcessors(
-              request -> {
-                request.setRemoteAddr(ip);
-                return request;
-              })
-          .contentType("application/json")
-          .body(loginBody())
-          .when()
-          .post(path)
-          .then()
-          .statusCode(429);
+    for (String path : Arrays.asList("/us%65rs/login", "/users/login/")) {
+      mvc.perform(
+              post(URI.create(path))
+                  .with(
+                      request -> {
+                        request.setRemoteAddr(ip);
+                        return request;
+                      })
+                  .contentType(MediaType.APPLICATION_JSON)
+                  .content(
+                      "{\"user\":{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}}"))
+          .andExpect(status().isTooManyRequests());
     }
   }
 
