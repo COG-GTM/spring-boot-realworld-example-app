@@ -42,7 +42,8 @@ import org.springframework.web.util.UrlPathHelper;
  * which is fine for this single-node SQLite app. A clustered deployment needs a distributed
  * Bucket4j backend (e.g. a Redis-backed {@code ProxyManager}) instead of the local map. Behind a
  * reverse proxy, enable {@code server.forward-headers-strategy} so {@link
- * HttpServletRequest#getRemoteAddr()} returns the client address rather than the proxy's.
+ * HttpServletRequest#getRemoteAddr()} returns the client address rather than the proxy's, and have
+ * the proxy overwrite client-supplied forwarding headers so callers cannot choose their address.
  */
 @SuppressWarnings("SpringJavaAutowiringInspection")
 public class RateLimitingFilter extends OncePerRequestFilter {
