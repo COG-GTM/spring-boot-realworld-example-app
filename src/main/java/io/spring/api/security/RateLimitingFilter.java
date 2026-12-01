@@ -71,7 +71,11 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
   @Override
   protected void initFilterBean() {
-    if (authCapacity <= 0 || defaultCapacity <= 0 || period.isNegative() || period.isZero()) {
+    if (authCapacity <= 0
+        || defaultCapacity <= 0
+        || period == null
+        || period.isNegative()
+        || period.isZero()) {
       throw new IllegalStateException(
           "rate-limit.auth.capacity, rate-limit.default.capacity and rate-limit.period must be positive");
     }

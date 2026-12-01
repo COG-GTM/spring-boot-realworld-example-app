@@ -30,6 +30,9 @@ public class RateLimitingFilterEvictionTest {
     ReflectionTestUtils.setField(filter, "period", Duration.ZERO);
     assertThrows(IllegalStateException.class, filter::afterPropertiesSet);
 
+    ReflectionTestUtils.setField(filter, "period", null);
+    assertThrows(IllegalStateException.class, filter::afterPropertiesSet);
+
     ReflectionTestUtils.setField(filter, "period", Duration.ofMinutes(1));
     ReflectionTestUtils.setField(filter, "authCapacity", 0L);
     assertThrows(IllegalStateException.class, filter::afterPropertiesSet);
