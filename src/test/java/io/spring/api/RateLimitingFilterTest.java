@@ -33,9 +33,11 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest({UsersApi.class, TagsApi.class})
+@TestPropertySource(properties = "rate-limit.period=1h")
 @Import({
   WebSecurityConfig.class,
   UserQueryService.class,
@@ -63,7 +65,7 @@ public class RateLimitingFilterTest {
   private final String email = "john@jacob.com";
   private final String password = "123";
 
-  // Buckets live in the filter bean, which is shared by every test in this context, so each test
+  // A 1h period keeps tokens from refilling mid-burst. Buckets live in the filter bean, which is shared by every test in this context, so each test
   // uses its own client addresses.
   @BeforeEach
   public void setUp() {
@@ -106,7 +108,7 @@ public class RateLimitingFilterTest {
 
     String retryAfter = login(ip).then().statusCode(429).extract().header("Retry-After");
     long seconds = Long.parseLong(retryAfter);
-    assertTrue(seconds >= 1 && seconds <= 60, retryAfter);
+    assertTrue(seconds >= 1 && seconds <= 3600, retryAfter);
   }
 
   @Test
