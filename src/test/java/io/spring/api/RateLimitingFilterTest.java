@@ -110,6 +110,28 @@ public class RateLimitingFilterTest {
   }
 
   @Test
+  public void should_key_login_by_ip_even_with_a_token() {
+    String ip = "10.0.0.3";
+    for (int i = 0; i < AUTH_LIMIT; i++) {
+      login(ip).then().statusCode(200);
+    }
+
+    given()
+        .postProcessors(
+            request -> {
+              request.setRemoteAddr(ip);
+              return request;
+            })
+        .header("Authorization", "Token valid-token")
+        .contentType("application/json")
+        .body(loginBody())
+        .when()
+        .post("/users/login")
+        .then()
+        .statusCode(429);
+  }
+
+  @Test
   public void should_keep_independent_buckets_per_ip() {
     String exhausted = "10.0.1.1";
     String other = "10.0.1.2";
@@ -153,13 +175,16 @@ public class RateLimitingFilterTest {
     tags("10.0.4.200", null).then().statusCode(200);
   }
 
-  private MockMvcResponse login(String ip) {
+  private Map<String, Object> loginBody() {
     Map<String, Object> user = new HashMap<>();
     user.put("email", email);
     user.put("password", password);
     Map<String, Object> body = new HashMap<>();
     body.put("user", user);
+    return body;
+  }
 
+  private MockMvcResponse login(String ip) {
     return given()
         .postProcessors(
             request -> {
@@ -167,7 +192,7 @@ public class RateLimitingFilterTest {
               return request;
             })
         .contentType("application/json")
-        .body(body)
+        .body(loginBody())
         .when()
         .post("/users/login");
   }

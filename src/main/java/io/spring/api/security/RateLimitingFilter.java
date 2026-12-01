@@ -33,7 +33,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
  *
  * <p>Clients are identified by user id when the request carries a valid JWT, otherwise by remote
  * address. {@code POST /users} and {@code POST /users/login} get a strict bandwidth with their own
- * bucket per client; every other request (including {@code /graphql}) shares one moderate bucket
+ * bucket per remote address (a token never moves these anonymous endpoints to another bucket); every other request (including {@code /graphql}) shares one moderate bucket
  * per client.
  *
  * <p>Buckets live in this JVM's memory: they reset on restart and are not shared between instances,
@@ -69,7 +69,8 @@ public class RateLimitingFilter extends OncePerRequestFilter {
       throws ServletException, IOException {
     String route = request.getMethod() + " " + pathWithinApplication(request);
     boolean strict = STRICT_ROUTES.contains(route);
-    String bucketKey = (strict ? route : DEFAULT_ROUTE) + "|" + resolveClientKey(request);
+    String clientKey = strict ? ipKey(request) : resolveClientKey(request);
+    String bucketKey = (strict ? route : DEFAULT_ROUTE) + "|" + clientKey;
 
     Bucket bucket =
         buckets.computeIfAbsent(bucketKey, k -> newBucket(strict ? authCapacity : defaultCapacity));
@@ -91,7 +92,11 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     return tokenFrom(request.getHeader(HttpHeaders.AUTHORIZATION))
         .flatMap(jwtService::getSubFromToken)
         .map(userId -> "user:" + userId)
-        .orElseGet(() -> "ip:" + request.getRemoteAddr());
+        .orElseGet(() -> ipKey(request));
+  }
+
+  private static String ipKey(HttpServletRequest request) {
+    return "ip:" + request.getRemoteAddr();
   }
 
   private Bucket newBucket(long capacity) {
