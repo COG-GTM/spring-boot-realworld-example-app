@@ -15,6 +15,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicLong;
 import javax.servlet.FilterChain;
 import javax.servlet.ServletException;
 import javax.servlet.http.HttpServletRequest;
@@ -62,7 +63,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
   @Value("${rate-limit.period:1m}")
   private Duration period;
 
+  private static final int EVICTION_THRESHOLD = 10_000;
+
   private final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<>();
+  private final AtomicLong lastEvictionNanos = new AtomicLong(System.nanoTime());
 
   @Override
   protected void doFilterInternal(
@@ -73,8 +77,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     String clientKey = strict ? ipKey(request) : resolveClientKey(request);
     String bucketKey = (strict ? route : DEFAULT_ROUTE) + "|" + clientKey;
 
-    Bucket bucket =
-        buckets.computeIfAbsent(bucketKey, k -> newBucket(strict ? authCapacity : defaultCapacity));
+    Bucket bucket = bucketFor(bucketKey, strict ? authCapacity : defaultCapacity);
     ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
 
     if (probe.isConsumed()) {
@@ -98,6 +101,36 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
   private static String ipKey(HttpServletRequest request) {
     return "ip:" + request.getRemoteAddr();
+  }
+
+  private Bucket bucketFor(String bucketKey, long capacity) {
+    Bucket bucket = buckets.get(bucketKey);
+    if (bucket != null) {
+      return bucket;
+    }
+    long last = lastEvictionNanos.get();
+    if (buckets.size() >= EVICTION_THRESHOLD
+        && System.nanoTime() - last >= period.toNanos()
+        && lastEvictionNanos.compareAndSet(last, System.nanoTime())) {
+      evictIdleBuckets();
+    }
+    return buckets.computeIfAbsent(bucketKey, k -> newBucket(capacity));
+  }
+
+  /** Drops fully refilled buckets; they behave exactly like a newly created bucket. */
+  void evictIdleBuckets() {
+    buckets
+        .entrySet()
+        .removeIf(
+            entry ->
+                entry.getValue().getAvailableTokens()
+                    >= (entry.getKey().startsWith(DEFAULT_ROUTE + "|")
+                        ? defaultCapacity
+                        : authCapacity));
+  }
+
+  int bucketCount() {
+    return buckets.size();
   }
 
   private Bucket newBucket(long capacity) {
