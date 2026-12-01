@@ -1,0 +1,138 @@
+package io.spring.api.security;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import io.github.bucket4j.Bandwidth;
+import io.github.bucket4j.Bucket;
+import io.github.bucket4j.ConsumptionProbe;
+import io.spring.api.exception.ErrorResource;
+import io.spring.api.exception.FieldErrorResource;
+import io.spring.core.service.JwtService;
+import io.spring.core.user.User;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.Collections;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
+import javax.servlet.FilterChain;
+import javax.servlet.ServletException;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/**
+ * Per-client token-bucket rate limiting backed by Bucket4j.
+ *
+ * <p>Clients are identified by user id when the request carries a valid JWT, otherwise by remote
+ * address. {@code POST /users} and {@code POST /users/login} get a strict bandwidth with their own
+ * bucket per client; every other request (including {@code /graphql}) shares one moderate bucket
+ * per client.
+ *
+ * <p>Buckets live in this JVM's memory: they reset on restart and are not shared between instances,
+ * which is fine for this single-node SQLite app. A clustered deployment needs a distributed
+ * Bucket4j backend (e.g. a Redis-backed {@code ProxyManager}) instead of the local map. Behind a
+ * reverse proxy, enable {@code server.forward-headers-strategy} so {@link
+ * HttpServletRequest#getRemoteAddr()} returns the client address rather than the proxy's.
+ */
+@SuppressWarnings("SpringJavaAutowiringInspection")
+public class RateLimitingFilter extends OncePerRequestFilter {
+  public static final String REMAINING_HEADER = "X-Rate-Limit-Remaining";
+
+  private static final Set<String> STRICT_ROUTES = Set.of("POST /users", "POST /users/login");
+  private static final String DEFAULT_ROUTE = "*";
+  private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
+  @Autowired private JwtService jwtService;
+
+  @Value("${rate-limit.auth.capacity:5}")
+  private long authCapacity;
+
+  @Value("${rate-limit.default.capacity:100}")
+  private long defaultCapacity;
+
+  @Value("${rate-limit.period:1m}")
+  private Duration period;
+
+  private final ConcurrentHashMap<String, Bucket> buckets = new ConcurrentHashMap<>();
+
+  @Override
+  protected void doFilterInternal(
+      HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
+      throws ServletException, IOException {
+    String route = request.getMethod() + " " + pathWithinApplication(request);
+    boolean strict = STRICT_ROUTES.contains(route);
+    String bucketKey = (strict ? route : DEFAULT_ROUTE) + "|" + resolveClientKey(request);
+
+    Bucket bucket =
+        buckets.computeIfAbsent(bucketKey, k -> newBucket(strict ? authCapacity : defaultCapacity));
+    ConsumptionProbe probe = bucket.tryConsumeAndReturnRemaining(1);
+
+    if (probe.isConsumed()) {
+      response.setHeader(REMAINING_HEADER, String.valueOf(probe.getRemainingTokens()));
+      filterChain.doFilter(request, response);
+    } else {
+      rejectRequest(response, probe);
+    }
+  }
+
+  String resolveClientKey(HttpServletRequest request) {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    if (authentication != null && authentication.getPrincipal() instanceof User) {
+      return "user:" + ((User) authentication.getPrincipal()).getId();
+    }
+    return tokenFrom(request.getHeader(HttpHeaders.AUTHORIZATION))
+        .flatMap(jwtService::getSubFromToken)
+        .map(userId -> "user:" + userId)
+        .orElseGet(() -> "ip:" + request.getRemoteAddr());
+  }
+
+  private Bucket newBucket(long capacity) {
+    return Bucket.builder()
+        .addLimit(Bandwidth.builder().capacity(capacity).refillGreedy(capacity, period).build())
+        .build();
+  }
+
+  private void rejectRequest(HttpServletResponse response, ConsumptionProbe probe)
+      throws IOException {
+    long retryAfterSeconds =
+        Math.max(
+            1,
+            (long)
+                Math.ceil(probe.getNanosToWaitForRefill() / (double) TimeUnit.SECONDS.toNanos(1)));
+    ErrorResource error =
+        new ErrorResource(
+            Collections.singletonList(
+                new FieldErrorResource(
+                    "request",
+                    "rate limit",
+                    "TooManyRequests",
+                    "exceeded, retry in " + retryAfterSeconds + " seconds")));
+
+    response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
+    response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(retryAfterSeconds));
+    response.setHeader(REMAINING_HEADER, "0");
+    response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+    OBJECT_MAPPER.writeValue(response.getOutputStream(), error);
+  }
+
+  private static String pathWithinApplication(HttpServletRequest request) {
+    String path = request.getRequestURI().substring(request.getContextPath().length());
+    return path.length() > 1 && path.endsWith("/") ? path.substring(0, path.length() - 1) : path;
+  }
+
+  private static Optional<String> tokenFrom(String header) {
+    if (header == null) {
+      return Optional.empty();
+    }
+    String[] split = header.split(" ");
+    return split.length < 2 ? Optional.empty() : Optional.ofNullable(split[1]);
+  }
+}
