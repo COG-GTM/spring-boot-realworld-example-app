@@ -44,7 +44,7 @@ It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without
 
 # Getting started
 
-You'll need Java 11 installed.
+You'll need JDK 14–17 installed (the build targets Java 14; Gradle 7.4 does not run on newer JDKs).
 
     ./gradlew bootRun
 
