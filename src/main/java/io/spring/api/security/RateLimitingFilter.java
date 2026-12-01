@@ -70,6 +70,14 @@ public class RateLimitingFilter extends OncePerRequestFilter {
   private final AtomicLong lastEvictionNanos = new AtomicLong(System.nanoTime());
 
   @Override
+  protected void initFilterBean() {
+    if (authCapacity <= 0 || defaultCapacity <= 0 || period.isNegative() || period.isZero()) {
+      throw new IllegalStateException(
+          "rate-limit.auth.capacity, rate-limit.default.capacity and rate-limit.period must be positive");
+    }
+  }
+
+  @Override
   protected void doFilterInternal(
       HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
       throws ServletException, IOException {

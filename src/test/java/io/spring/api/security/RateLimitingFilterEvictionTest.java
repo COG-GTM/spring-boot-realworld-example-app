@@ -1,6 +1,7 @@
 package io.spring.api.security;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.mock;
 
 import io.spring.core.service.JwtService;
@@ -22,6 +23,16 @@ public class RateLimitingFilterEvictionTest {
     ReflectionTestUtils.setField(filter, "authCapacity", 5L);
     ReflectionTestUtils.setField(filter, "defaultCapacity", 100L);
     ReflectionTestUtils.setField(filter, "period", Duration.ofMillis(300));
+  }
+
+  @Test
+  public void should_reject_nonpositive_settings_at_startup() {
+    ReflectionTestUtils.setField(filter, "period", Duration.ZERO);
+    assertThrows(IllegalStateException.class, filter::afterPropertiesSet);
+
+    ReflectionTestUtils.setField(filter, "period", Duration.ofMinutes(1));
+    ReflectionTestUtils.setField(filter, "authCapacity", 0L);
+    assertThrows(IllegalStateException.class, filter::afterPropertiesSet);
   }
 
   @Test
