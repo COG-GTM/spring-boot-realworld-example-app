@@ -252,6 +252,7 @@
       function logout() {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
+        $("editor-form").reset();
         renderAuthState();
       }
 
@@ -267,6 +268,7 @@
       window.addEventListener("storage", function (e) {
         if (e.key === TOKEN_KEY || e.key === USER_KEY) {
           renderAuthState();
+          if (!getToken()) $("editor-form").reset();
           if (!getToken() && !$("editor-view").classList.contains("hidden")) loadArticles();
         }
       });
