@@ -14,6 +14,7 @@ import graphql.schema.GraphQLObjectType;
 import io.spring.api.exception.InvalidAuthenticationException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Valid;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;
@@ -42,6 +43,10 @@ public class GraphQLCustomizeExceptionHandlerTest {
   @BeforeEach
   public void setUp() {
     handler = new GraphQLCustomizeExceptionHandler();
+  }
+
+  static class Mutation {
+    public void createUser(@Valid Param input) {}
   }
 
   private DataFetcherExceptionHandlerParameters params(Throwable exception) {
@@ -94,6 +99,36 @@ public class GraphQLCustomizeExceptionHandlerTest {
     Assertions.assertEquals(ErrorType.BAD_REQUEST.name(), extensions.get("errorType"));
     Assertions.assertTrue(extensions.containsKey("email"), extensions.toString());
     Assertions.assertTrue(extensions.containsKey("username"), extensions.toString());
+  }
+
+  @Test
+  public void should_strip_method_and_argument_prefix_from_method_validation_paths()
+      throws Exception {
+    Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+    Set<ConstraintViolation<Mutation>> violations =
+        validator
+            .forExecutables()
+            .validateParameters(
+                new Mutation(),
+                Mutation.class.getMethod("createUser", Param.class),
+                new Object[] {new Param("not-an-email", "")});
+    Assertions.assertEquals(2, violations.size());
+    Assertions.assertTrue(
+        violations.stream().allMatch(v -> v.getPropertyPath().toString().startsWith("createUser.")),
+        violations.toString());
+
+    ConstraintViolationException exception = new ConstraintViolationException(violations);
+    Map<String, Object> extensions =
+        handler.handleException(params(exception)).get().getErrors().get(0).getExtensions();
+    Assertions.assertTrue(extensions.containsKey("email"), extensions.toString());
+    Assertions.assertTrue(extensions.containsKey("username"), extensions.toString());
+
+    List<String> errorKeys =
+        GraphQLCustomizeExceptionHandler.getErrorsAsData(exception).getErrors().stream()
+            .map(item -> item.getKey())
+            .sorted()
+            .collect(java.util.stream.Collectors.toList());
+    Assertions.assertEquals(List.of("email", "username"), errorKeys);
   }
 
   @Test
