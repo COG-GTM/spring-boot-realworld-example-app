@@ -39,7 +39,7 @@ All SLIs are request-based, measured server-side at the application (or at the l
 
 ### Latency
 
-`latency = requests served faster than the threshold / valid requests`, using server-side duration (request received to response written), counting only good requests. Each group has two thresholds: a typical one (95% of requests) and a tail one (99%).
+`latency = requests served faster than the threshold / valid requests`, using server-side duration (request received to response written). A request counts toward the numerator only if it is also good for availability, so failed requests count against latency too. Each group has two thresholds: a typical one (95% of requests) and a tail one (99%).
 
 ## 4. Proposed targets
 
@@ -72,6 +72,8 @@ Local run of `docs/slo/baseline-load.js` (k6): 10 VUs for 60 s, ~405 req/s, seed
 | Write (`rest_write`) | 2,037 | 15 ms | 31 ms | 41 ms | 69 ms | 274 ms | **17** (`SQLITE_BUSY`) |
 | GraphQL queries | 3,331 | 23 ms | 52 ms | 65 ms | 104 ms | 433 ms | 0 |
 | GraphQL mutations | 775 | 17 ms | 36 ms | 48 ms | 89 ms | 158 ms | 0 |
+
+The GraphQL 5xx column only covers HTTP failures. The script's server-error check (any `INTERNAL` or `UNAVAILABLE` entry in `errors[]`) is the GraphQL availability SLI; a 15-second re-run with the current script saw no such errors, so GraphQL availability was 100%.
 
 This is a single-host lab number, not production evidence. Replace it with 28 days of real data before the targets are committed.
 
@@ -106,7 +108,7 @@ Probe SLI = successful probes / total probes and probe duration under threshold.
 
 These are small, additive changes. They are not part of this PR.
 
-1. **HTTP metrics.** Add `spring-boot-starter-actuator` and `micrometer-registry-prometheus`. Spring MVC then records `http_server_requests_seconds{method, uri, status, outcome}` with `uri` as the route template (`/articles/{slug}`), which maps directly onto the groups in §2.
+1. **HTTP metrics.** Add `spring-boot-starter-actuator` and `micrometer-registry-prometheus`. Spring MVC then records `http_server_requests_seconds{method, uri, status, outcome}` with `uri` as the route template (`/articles/{slug}`), which maps directly onto the groups in §2. Requests that Spring Security rejects with 401 before reaching a controller (for example `GET /articles/feed` or `PUT /user` without a token) have no route template and are tagged `uri="UNKNOWN"`, so route filters leave them out. They are client errors (good), so leaving them out only makes the SLI slightly stricter.
    ```properties
    management.endpoints.web.exposure.include=health,prometheus
    management.metrics.distribution.slo.http.server.requests=100ms,200ms,300ms,400ms,500ms,800ms,1s
@@ -123,10 +125,10 @@ sum(rate(http_server_requests_seconds_count{method="GET", uri=~"/articles|/artic
 /
 sum(rate(http_server_requests_seconds_count{method="GET", uri=~"/articles|/articles/feed"}[28d]))
 
-# Latency: share of good requests under 200 ms
+# Latency: share of all requests that are good and under 200 ms
 sum(rate(http_server_requests_seconds_bucket{method="GET", uri=~"/articles|/articles/feed", outcome!="SERVER_ERROR", le="0.2"}[28d]))
 /
-sum(rate(http_server_requests_seconds_count{method="GET", uri=~"/articles|/articles/feed", outcome!="SERVER_ERROR"}[28d]))
+sum(rate(http_server_requests_seconds_count{method="GET", uri=~"/articles|/articles/feed"}[28d]))
 ```
 
 Alert on error-budget burn rate, not on single errors. Use multi-window alerts: page at 14.4x burn over 1 h (and 5 min), open a ticket at 6x over 6 h (and 30 min).
@@ -135,7 +137,7 @@ Alert on error-budget burn rate, not on single errors. Use multi-window alerts: 
 
 1. **Concurrent writes fail with `SQLITE_BUSY`.** In the baseline, 17 of 2,037 REST writes (0.83%) returned 500 with `[SQLITE_BUSY] The database file is locked`. That alone breaks the 99.5% Write SLO. Possible fixes: set a SQLite `busy_timeout` and WAL journal mode on the datasource, serialize writes through a pool of size 1, or move to a server database (Postgres or MySQL) for production.
 2. **No effective query timeout.** `mybatis.configuration.default-statement-timeout=3000` is in **seconds** (about 50 minutes), so a slow query holds a request thread almost indefinitely. A latency SLO can't be protected without a real timeout (for example 3-5 s).
-3. **GraphQL client errors are typed `INTERNAL`.** `{ me { username } }` without a token, and `article(slug: "missing")`, both return HTTP 200 with `extensions.errorType: "INTERNAL"`. `GraphQLCustomizeExceptionHandler` only maps `InvalidAuthenticationException` and `ConstraintViolationException`. `ResourceNotFoundException`, `NoAuthorizationException` and `DgsInvalidInputArgumentException` (missing `Authorization` header) should map to `NOT_FOUND`, `PERMISSION_DENIED` and `UNAUTHENTICATED`. Otherwise the GraphQL availability SLI counts user mistakes as outages.
+3. **GraphQL client errors are typed `INTERNAL`.** `{ me { username } }` without a token, and `article(slug: "missing")`, both return HTTP 200 with `extensions.errorType: "INTERNAL"`. `GraphQLCustomizeExceptionHandler` only maps `InvalidAuthenticationException` and `ConstraintViolationException`. `ResourceNotFoundException`, `NoAuthorizationException`, `DgsInvalidInputArgumentException` (missing `Authorization` header) and `io.spring.graphql.exception.AuthenticationException` (unauthenticated article, comment and follow mutations) should map to `NOT_FOUND`, `PERMISSION_DENIED`, `UNAUTHENTICATED` and `UNAUTHENTICATED`. Otherwise the GraphQL availability SLI counts user mistakes as outages.
 4. **DEBUG SQL logging in the default profile.** `logging.level.io.spring.infrastructure.mybatis.*=DEBUG` writes about 50 MB per minute at 400 req/s. That adds latency and disk-full risk. Drop to INFO outside development.
 5. **Single process, file database.** Every group shares one JVM and one SQLite file, so an outage burns all budgets at once. Per-group SLOs still help: they show which user journey suffers first.
 
