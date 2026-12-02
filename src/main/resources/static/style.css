@@ -30,3 +30,5 @@ form button { align-self: flex-end; padding: 8px 20px; }
 #message { padding: 10px 14px; border-radius: 4px; margin-bottom: 16px; }
 #message.info { background: #dbeafe; color: #1e3a8a; }
 #message.error { background: #fee2e2; color: #991b1b; }
+button:disabled { opacity: 0.6; cursor: default; }
+.article-preview:focus { outline: 2px solid #60a5fa; }
