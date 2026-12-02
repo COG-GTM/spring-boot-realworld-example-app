@@ -23,7 +23,7 @@ Endpoints are grouped by what the user is doing and by cost profile. Each group 
 | **Auth** | `POST /users`, `POST /users/login` | `mutation createUser`, `mutation login` |
 | **Write** | `POST /articles`, `PUT/DELETE /articles/{slug}`, `POST/DELETE /articles/{slug}/favorite`, `POST /articles/{slug}/comments`, `DELETE /articles/{slug}/comments/{id}`, `POST/DELETE /profiles/{username}/follow`, `PUT /user` | `mutation updateUser`, `followUser`, `unfollowUser`, `createArticle`, `updateArticle`, `favoriteArticle`, `unfavoriteArticle`, `deleteArticle`, `addComment`, `deleteComment` |
 
-A GraphQL request is assigned to the group of its root field. A request with several root fields counts in the slowest group (Write > Auth > Browse > Read).
+A GraphQL request is assigned to the most expensive group among the fields it selects, root or nested: Write > Auth > Browse > Read. For example, `profile(username) { feed { ... } }` counts as Browse because it selects `Profile.feed`, and `article(slug) { comments { ... } }` counts as Read.
 
 ## 3. SLIs
 
@@ -111,22 +111,22 @@ These are small, additive changes. They are not part of this PR.
    management.endpoints.web.exposure.include=health,prometheus
    management.metrics.distribution.slo.http.server.requests=100ms,200ms,300ms,400ms,500ms,800ms,1s
    ```
-   `WebSecurityConfig` must `permitAll` `/actuator/health` and `/actuator/prometheus`, or the scrape should go through a separate management port (`management.server.port`).
+   Do not expose `/actuator/prometheus` publicly: route data, error rates and latency are useful to an attacker. Either serve it on a separate management port (`management.server.port`) that is bound to an internal interface (`management.server.address`) or firewalled to the Prometheus host, or keep it on the main port behind authentication (for example HTTP Basic for a scrape user in `WebSecurityConfig`). Only `/actuator/health` should be `permitAll`.
 2. **GraphQL metrics.** Add `com.netflix.graphql.dgs:graphql-dgs-spring-boot-micrometer` (same version as the DGS starter). It records `gql.query` timers tagged by operation and outcome, and `gql.error` counters tagged by `gql.errorType`. Note that every `/graphql` call shows up as a single `uri="/graphql"` in `http_server_requests`, so the per-operation split must come from the DGS metrics.
 3. **Liveness and readiness.** `/actuator/health` (with the DB health indicator) can serve as the probe target for uptime checks and load balancers.
 
-Example queries once (1) is in place (Prometheus, Browse group):
+Example queries once (1) is in place (Prometheus, Browse group). Always filter on `method` too, because `POST /articles` (Write) shares the `/articles` URI with `GET /articles` (Browse):
 
 ```promql
 # Availability over 28 days
-sum(rate(http_server_requests_seconds_count{uri=~"/articles|/articles/feed", outcome!="SERVER_ERROR"}[28d]))
+sum(rate(http_server_requests_seconds_count{method="GET", uri=~"/articles|/articles/feed", outcome!="SERVER_ERROR"}[28d]))
 /
-sum(rate(http_server_requests_seconds_count{uri=~"/articles|/articles/feed"}[28d]))
+sum(rate(http_server_requests_seconds_count{method="GET", uri=~"/articles|/articles/feed"}[28d]))
 
-# Latency: share of requests under 200 ms
-sum(rate(http_server_requests_seconds_bucket{uri=~"/articles|/articles/feed", le="0.2"}[28d]))
+# Latency: share of good requests under 200 ms
+sum(rate(http_server_requests_seconds_bucket{method="GET", uri=~"/articles|/articles/feed", outcome!="SERVER_ERROR", le="0.2"}[28d]))
 /
-sum(rate(http_server_requests_seconds_count{uri=~"/articles|/articles/feed"}[28d]))
+sum(rate(http_server_requests_seconds_count{method="GET", uri=~"/articles|/articles/feed", outcome!="SERVER_ERROR"}[28d]))
 ```
 
 Alert on error-budget burn rate, not on single errors. Use multi-window alerts: page at 14.4x burn over 1 h (and 5 min), open a ticket at 6x over 6 h (and 30 min).
