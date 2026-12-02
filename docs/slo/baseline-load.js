@@ -83,12 +83,12 @@ export default function (d) {
     r = gql(`mutation { ${op}(slug: "${s}") { article { favoritesCount } } }`, u, 'gql_mutation');
   }
   const group = groupOf(r);
-  check(r, { 'not 5xx': (res) => res.status < 500 }, { group });
+  check(r, { 'not 5xx': (res) => res.status > 0 && res.status < 500 }, { group });
   if (r.url.endsWith('/graphql')) {
     check(r, {
       'gql no server errors': (res) =>
-        res.status < 500 &&
-        !(res.json('errors') || []).some((e) => ['INTERNAL', 'UNAVAILABLE'].includes(e.extensions && e.extensions.errorType)),
+        res.status > 0 && res.status < 500 &&
+        (res.status !== 200 || !(res.json('errors') || []).some((e) => ['INTERNAL', 'UNAVAILABLE'].includes(e.extensions && e.extensions.errorType))),
     }, { group });
   }
 }
