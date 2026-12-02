@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Conduit</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <a href="#" id="home-link" class="brand">conduit</a>
+    <nav>
+      <span id="whoami"></span>
+      <button id="new-article-btn" class="hidden">New Article</button>
+      <button id="auth-btn">Sign in</button>
+      <button id="logout-btn" class="hidden">Sign out</button>
+    </nav>
+  </header>
+
+  <main>
+    <div id="message" class="hidden"></div>
+
+    <section id="list-view">
+      <h1>Global Feed</h1>
+      <div id="tags"></div>
+      <ul id="articles"></ul>
+    </section>
+
+    <section id="article-view" class="hidden">
+      <button class="back-btn">&larr; Back</button>
+      <h1 id="article-title"></h1>
+      <p class="meta" id="article-meta"></p>
+      <div class="tag-list" id="article-tags"></div>
+      <div id="article-body"></div>
+    </section>
+
+    <section id="auth-view" class="hidden">
+      <button class="back-btn">&larr; Back</button>
+      <h1 id="auth-title">Sign in</h1>
+      <p><a href="#" id="auth-toggle">Need an account? Register</a></p>
+      <form id="auth-form">
+        <input id="auth-username" name="username" placeholder="Username" class="hidden" />
+        <input id="auth-email" name="email" type="email" placeholder="Email" required />
+        <input id="auth-password" name="password" type="password" placeholder="Password" required />
+        <button type="submit" id="auth-submit">Sign in</button>
+      </form>
+    </section>
+
+    <section id="editor-view" class="hidden">
+      <button class="back-btn">&larr; Back</button>
+      <h1>New Article</h1>
+      <form id="editor-form">
+        <input name="title" placeholder="Article title" required />
+        <input name="description" placeholder="What's this article about?" required />
+        <textarea name="body" rows="8" placeholder="Write your article" required></textarea>
+        <input name="tags" placeholder="Tags (comma separated)" />
+        <button type="submit">Publish Article</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var API = "";
+      var TOKEN_KEY = "conduit.jwt";
+      var USER_KEY = "conduit.user";
+      var registerMode = false;
+
+      function $(id) { return document.getElementById(id); }
+
+      function el(tag, className, text) {
+        var node = document.createElement(tag);
+        if (className) node.className = className;
+        if (text != null) node.textContent = text;
+        return node;
+      }
+
+      function getToken() { return localStorage.getItem(TOKEN_KEY); }
+
+      function api(method, path, body) {
+        var headers = { "Content-Type": "application/json" };
+        var token = getToken();
+        if (token) headers["Authorization"] = "Token " + token;
+        return fetch(API + path, {
+          method: method,
+          headers: headers,
+          body: body ? JSON.stringify(body) : undefined
+        }).then(function (res) {
+          return res.text().then(function (text) {
+            var data = text ? JSON.parse(text) : {};
+            if (!res.ok) {
+              var err = new Error(formatErrors(data) || res.status + " " + res.statusText);
+              err.status = res.status;
+              throw err;
+            }
+            return data;
+          });
+        });
+      }
+
+      function formatErrors(data) {
+        if (data && data.errors) {
+          return Object.keys(data.errors).map(function (k) {
+            return k + " " + [].concat(data.errors[k]).join(", ");
+          }).join("; ");
+        }
+        return data && data.message;
+      }
+
+      function showMessage(text, isError) {
+        var box = $("message");
+        box.textContent = text;
+        box.className = isError ? "error" : "info";
+        clearTimeout(showMessage.timer);
+        showMessage.timer = setTimeout(function () { box.className = "hidden"; }, 4000);
+      }
+
+      function show(viewId) {
+        ["list-view", "article-view", "auth-view", "editor-view"].forEach(function (id) {
+          $(id).classList.toggle("hidden", id !== viewId);
+        });
+      }
+
+      function formatDate(iso) {
+        return iso ? new Date(iso).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : "";
+      }
+
+      function renderTags(container, tags) {
+        container.textContent = "";
+        (tags || []).forEach(function (t) { container.appendChild(el("span", "tag", t)); });
+      }
+
+      function loadArticles() {
+        show("list-view");
+        var list = $("articles");
+        list.textContent = "";
+        list.appendChild(el("li", "empty", "Loading articles..."));
+        api("GET", "/articles?limit=20").then(function (data) {
+          list.textContent = "";
+          if (!data.articles || data.articles.length === 0) {
+            list.appendChild(el("li", "empty", "No articles yet."));
+            return;
+          }
+          data.articles.forEach(function (a) {
+            var li = el("li", "article-preview");
+            li.dataset.slug = a.slug;
+            li.appendChild(el("h2", null, a.title));
+            li.appendChild(el("p", "description", a.description));
+            li.appendChild(el("p", "meta", "by " + (a.author ? a.author.username : "unknown") + " \u00b7 " + formatDate(a.createdAt)));
+            var tags = el("div", "tag-list");
+            renderTags(tags, a.tagList);
+            li.appendChild(tags);
+            li.addEventListener("click", function () { loadArticle(a.slug); });
+            list.appendChild(li);
+          });
+        }).catch(function (e) {
+          list.textContent = "";
+          list.appendChild(el("li", "empty", "Failed to load articles: " + e.message));
+        });
+        api("GET", "/tags").then(function (data) {
+          var box = $("tags");
+          box.textContent = "";
+          if (data.tags && data.tags.length) {
+            renderTags(box, data.tags);
+            box.insertBefore(el("span", "label", "Popular tags:"), box.firstChild);
+          }
+        }).catch(function () {});
+      }
+
+      function loadArticle(slug) {
+        api("GET", "/articles/" + encodeURIComponent(slug)).then(function (data) {
+          var a = data.article;
+          $("article-title").textContent = a.title;
+          $("article-meta").textContent = "by " + (a.author ? a.author.username : "unknown") + " \u00b7 " + formatDate(a.createdAt);
+          renderTags($("article-tags"), a.tagList);
+          $("article-body").textContent = a.body;
+          show("article-view");
+        }).catch(function (e) { showMessage("Failed to load article: " + e.message, true); });
+      }
+
+      function setRegisterMode(on) {
+        registerMode = on;
+        $("auth-title").textContent = on ? "Sign up" : "Sign in";
+        $("auth-submit").textContent = on ? "Sign up" : "Sign in";
+        $("auth-toggle").textContent = on ? "Have an account? Sign in" : "Need an account? Register";
+        $("auth-username").classList.toggle("hidden", !on);
+        $("auth-username").required = on;
+      }
+
+      function renderAuthState() {
+        var user = JSON.parse(localStorage.getItem(USER_KEY) || "null");
+        var loggedIn = !!(getToken() && user);
+        $("whoami").textContent = loggedIn ? "Signed in as " + user.username : "";
+        $("auth-btn").classList.toggle("hidden", loggedIn);
+        $("logout-btn").classList.toggle("hidden", !loggedIn);
+        $("new-article-btn").classList.toggle("hidden", !loggedIn);
+      }
+
+      $("auth-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var user = { email: $("auth-email").value, password: $("auth-password").value };
+        if (registerMode) user.username = $("auth-username").value;
+        api("POST", registerMode ? "/users" : "/users/login", { user: user }).then(function (data) {
+          localStorage.setItem(TOKEN_KEY, data.user.token);
+          localStorage.setItem(USER_KEY, JSON.stringify({ username: data.user.username, email: data.user.email }));
+          $("auth-form").reset();
+          renderAuthState();
+          showMessage("Welcome, " + data.user.username + "!");
+          loadArticles();
+        }).catch(function (err) { showMessage(err.message, true); });
+      });
+
+      $("editor-form").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var f = e.target;
+        var tagList = f.tags.value.split(",").map(function (t) { return t.trim(); }).filter(Boolean);
+        api("POST", "/articles", {
+          article: { title: f.title.value, description: f.description.value, body: f.body.value, tagList: tagList }
+        }).then(function (data) {
+          f.reset();
+          showMessage("Article published.");
+          loadArticle(data.article.slug);
+        }).catch(function (err) {
+          if (err.status === 401) { logout(); showMessage("Session expired, please sign in again.", true); return; }
+          showMessage(err.message, true);
+        });
+      });
+
+      function logout() {
+        localStorage.removeItem(TOKEN_KEY);
+        localStorage.removeItem(USER_KEY);
+        renderAuthState();
+      }
+
+      $("auth-toggle").addEventListener("click", function (e) { e.preventDefault(); setRegisterMode(!registerMode); });
+      $("auth-btn").addEventListener("click", function () { setRegisterMode(false); show("auth-view"); });
+      $("logout-btn").addEventListener("click", function () { logout(); showMessage("Signed out."); loadArticles(); });
+      $("new-article-btn").addEventListener("click", function () { show("editor-view"); });
+      $("home-link").addEventListener("click", function (e) { e.preventDefault(); loadArticles(); });
+      Array.prototype.forEach.call(document.querySelectorAll(".back-btn"), function (b) {
+        b.addEventListener("click", loadArticles);
+      });
+
+      renderAuthState();
+      loadArticles();
+    })();
+  </script>
+</body>
+</html>
