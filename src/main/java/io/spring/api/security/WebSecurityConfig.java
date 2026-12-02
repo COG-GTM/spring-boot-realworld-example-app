@@ -50,6 +50,8 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
         .permitAll()
         .antMatchers(HttpMethod.GET, "/", "/index.html", "/style.css", "/favicon.ico")
         .permitAll()
+        .antMatchers(HttpMethod.HEAD, "/", "/index.html", "/style.css", "/favicon.ico")
+        .permitAll()
         .antMatchers("/graphiql")
         .permitAll()
         .antMatchers("/graphql")

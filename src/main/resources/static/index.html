@@ -38,7 +38,7 @@
       <button class="back-btn">&larr; Back</button>
       <h1 id="auth-title">Sign in</h1>
       <p><a href="#" id="auth-toggle">Need an account? Register</a></p>
-      <form id="auth-form">
+      <form id="auth-form" method="post" action="#">
         <input id="auth-username" name="username" placeholder="Username" class="hidden" />
         <input id="auth-email" name="email" type="email" placeholder="Email" required />
         <input id="auth-password" name="password" type="password" placeholder="Password" required />
@@ -49,7 +49,7 @@
     <section id="editor-view" class="hidden">
       <button class="back-btn">&larr; Back</button>
       <h1>New Article</h1>
-      <form id="editor-form">
+      <form id="editor-form" method="post" action="#">
         <input name="title" placeholder="Article title" required />
         <input name="description" placeholder="What's this article about?" required />
         <textarea name="body" rows="8" placeholder="Write your article" required></textarea>
@@ -76,6 +76,15 @@
       }
 
       function getToken() { return localStorage.getItem(TOKEN_KEY); }
+
+      function tokenExpired(token) {
+        try {
+          var payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+          return typeof payload.exp === "number" && payload.exp * 1000 <= Date.now();
+        } catch (e) {
+          return true;
+        }
+      }
 
       function api(method, path, body) {
         var headers = { "Content-Type": "application/json" };
@@ -150,7 +159,12 @@
             var tags = el("div", "tag-list");
             renderTags(tags, a.tagList);
             li.appendChild(tags);
+            li.tabIndex = 0;
+            li.setAttribute("role", "link");
             li.addEventListener("click", function () { loadArticle(a.slug); });
+            li.addEventListener("keydown", function (e) {
+              if (e.key === "Enter" || e.key === " ") { e.preventDefault(); loadArticle(a.slug); }
+            });
             list.appendChild(li);
           });
         }).catch(function (e) {
@@ -188,6 +202,11 @@
       }
 
       function renderAuthState() {
+        var token = getToken();
+        if (token && tokenExpired(token)) {
+          localStorage.removeItem(TOKEN_KEY);
+          localStorage.removeItem(USER_KEY);
+        }
         var user = JSON.parse(localStorage.getItem(USER_KEY) || "null");
         var loggedIn = !!(getToken() && user);
         $("whoami").textContent = loggedIn ? "Signed in as " + user.username : "";
@@ -200,6 +219,9 @@
         e.preventDefault();
         var user = { email: $("auth-email").value, password: $("auth-password").value };
         if (registerMode) user.username = $("auth-username").value;
+        var submit = $("auth-submit");
+        if (submit.disabled) return;
+        submit.disabled = true;
         api("POST", registerMode ? "/users" : "/users/login", { user: user }).then(function (data) {
           localStorage.setItem(TOKEN_KEY, data.user.token);
           localStorage.setItem(USER_KEY, JSON.stringify({ username: data.user.username, email: data.user.email }));
@@ -207,7 +229,8 @@
           renderAuthState();
           showMessage("Welcome, " + data.user.username + "!");
           loadArticles();
-        }).catch(function (err) { showMessage(err.message, true); });
+        }).catch(function (err) { showMessage(err.message, true); })
+          .then(function () { submit.disabled = false; });
       });
 
       $("editor-form").addEventListener("submit", function (e) {
@@ -239,6 +262,13 @@
       $("home-link").addEventListener("click", function (e) { e.preventDefault(); loadArticles(); });
       Array.prototype.forEach.call(document.querySelectorAll(".back-btn"), function (b) {
         b.addEventListener("click", loadArticles);
+      });
+
+      window.addEventListener("storage", function (e) {
+        if (e.key === TOKEN_KEY || e.key === USER_KEY) {
+          renderAuthState();
+          if (!getToken() && !$("editor-view").classList.contains("hidden")) loadArticles();
+        }
       });
 
       renderAuthState();
