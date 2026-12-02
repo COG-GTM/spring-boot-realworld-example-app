@@ -28,7 +28,7 @@
 
     <section id="article-view" class="hidden">
       <button class="back-btn">&larr; Back</button>
-      <h1 id="article-title"></h1>
+      <h1 id="article-title" tabindex="-1"></h1>
       <p class="meta" id="article-meta"></p>
       <div class="tag-list" id="article-tags"></div>
       <div id="article-body"></div>
@@ -189,6 +189,7 @@
           renderTags($("article-tags"), a.tagList);
           $("article-body").textContent = a.body;
           show("article-view");
+          $("article-title").focus();
         }).catch(function (e) { showMessage("Failed to load article: " + e.message, true); });
       }
 
