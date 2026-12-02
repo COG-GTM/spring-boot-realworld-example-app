@@ -23,7 +23,7 @@ Endpoints are grouped by what the user is doing and by cost profile. Each group 
 | **Auth** | `POST /users`, `POST /users/login` | `mutation createUser`, `mutation login` |
 | **Write** | `POST /articles`, `PUT/DELETE /articles/{slug}`, `POST/DELETE /articles/{slug}/favorite`, `POST /articles/{slug}/comments`, `DELETE /articles/{slug}/comments/{id}`, `POST/DELETE /profiles/{username}/follow`, `PUT /user` | `mutation updateUser`, `followUser`, `unfollowUser`, `createArticle`, `updateArticle`, `favoriteArticle`, `unfavoriteArticle`, `deleteArticle`, `addComment`, `deleteComment` |
 
-A GraphQL request is assigned to the most expensive group among the fields it selects, root or nested: Write > Auth > Browse > Read. For example, `profile(username) { feed { ... } }` counts as Browse because it selects `Profile.feed`, and `article(slug) { comments { ... } }` counts as Read.
+A GraphQL request is assigned to the most expensive group among the fields it selects, root or nested: Write > Auth > Browse > Read. For example, `profile(username) { profile { feed { ... } } }` counts as Browse because it selects `Profile.feed`, and `article(slug) { comments { ... } }` counts as Read.
 
 ## 3. SLIs
 
@@ -112,7 +112,7 @@ These are small, additive changes. They are not part of this PR.
    management.metrics.distribution.slo.http.server.requests=100ms,200ms,300ms,400ms,500ms,800ms,1s
    ```
    Do not expose `/actuator/prometheus` publicly: route data, error rates and latency are useful to an attacker. Either serve it on a separate management port (`management.server.port`) that is bound to an internal interface (`management.server.address`) or firewalled to the Prometheus host, or keep it on the main port behind authentication (for example HTTP Basic for a scrape user in `WebSecurityConfig`). Only `/actuator/health` should be `permitAll`.
-2. **GraphQL metrics.** Add `com.netflix.graphql.dgs:graphql-dgs-spring-boot-micrometer` (same version as the DGS starter). It records `gql.query` timers tagged by operation and outcome, and `gql.error` counters tagged by `gql.errorType`. Note that every `/graphql` call shows up as a single `uri="/graphql"` in `http_server_requests`, so the per-operation split must come from the DGS metrics.
+2. **GraphQL metrics.** Add `com.netflix.graphql.dgs:graphql-dgs-spring-boot-micrometer` (same version as the DGS starter). It records `gql.query` timers tagged by operation and outcome, and `gql.error` counters tagged by `gql.errorType`. Note that every `/graphql` call shows up as a single `uri="/graphql"` in `http_server_requests`, so the per-operation split must come from the DGS metrics. The operation name alone does not give the group, because a nested field such as `Profile.feed` can move a request from Read to Browse: add a small DGS `Instrumentation` that walks the selection set, applies the group rule above, and adds a `slo_group` tag to the metrics.
 3. **Liveness and readiness.** `/actuator/health` (with the DB health indicator) can serve as the probe target for uptime checks and load balancers.
 
 Example queries once (1) is in place (Prometheus, Browse group). Always filter on `method` too, because `POST /articles` (Write) shares the `/articles` URI with `GET /articles` (Browse):
