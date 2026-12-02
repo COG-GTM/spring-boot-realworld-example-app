@@ -5,7 +5,9 @@ import graphql.GraphQLError;
 import graphql.execution.DataFetcherExceptionHandlerParameters;
 import graphql.execution.DataFetcherExceptionHandlerResult;
 import graphql.execution.ExecutionStepInfo;
+import graphql.execution.MergedField;
 import graphql.execution.ResultPath;
+import graphql.language.Field;
 import graphql.schema.DataFetchingEnvironment;
 import graphql.schema.DataFetchingEnvironmentImpl;
 import graphql.schema.GraphQLObjectType;
@@ -43,14 +45,17 @@ public class GraphQLCustomizeExceptionHandlerTest {
   }
 
   private DataFetcherExceptionHandlerParameters params(Throwable exception) {
+    MergedField field = MergedField.newMergedField(new Field("createUser")).build();
     ExecutionStepInfo stepInfo =
         ExecutionStepInfo.newExecutionStepInfo()
             .type(GraphQLObjectType.newObject().name("Query").build())
             .path(ResultPath.parse("/createUser"))
+            .field(field)
             .build();
     DataFetchingEnvironment env =
         DataFetchingEnvironmentImpl.newDataFetchingEnvironment()
             .executionStepInfo(stepInfo)
+            .mergedField(field)
             .build();
     return DataFetcherExceptionHandlerParameters.newExceptionParameters()
         .dataFetchingEnvironment(env)
