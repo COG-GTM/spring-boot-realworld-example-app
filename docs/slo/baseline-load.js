@@ -2,11 +2,13 @@
 // Start the app (./gradlew bootRun, fresh dev.db), then: k6 run --out json=out.json docs/slo/baseline-load.js
 // Requests are tagged with group=<SLO endpoint group>; compute per-group percentiles from out.json.
 // Run it only against a local, disposable instance and delete dev.db afterwards. Seed accounts get a random password per run
-// (or SEED_PASSWORD, to reuse accounts from an earlier run).
+// (or SEED_PASSWORD, to reuse accounts from an earlier run; each rerun adds another 200 articles and 400 comments, so use a
+// fresh dev.db for numbers comparable to docs/SLO.md). Latency percentiles for the SLI: filter http_req_duration on expected_response:true.
 import http from 'k6/http';
 import { check } from 'k6';
 const B = 'http://localhost:8080';
 const J = { headers: { 'Content-Type': 'application/json' } };
+http.setResponseCallback(http.expectedStatuses({ min: 200, max: 499 }));
 export const options = {
   scenarios: {
     mix: { executor: 'constant-vus', vus: 10, duration: '60s' },
