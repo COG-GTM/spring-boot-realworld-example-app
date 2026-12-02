@@ -1,0 +1,63 @@
+// Baseline load mix used to calibrate the targets in docs/SLO.md.
+// Start the app (./gradlew bootRun, fresh dev.db), then: k6 run --out json=out.json docs/slo/baseline-load.js
+// Requests are tagged with group=<SLO endpoint group>; compute per-group percentiles from out.json.
+import http from 'k6/http';
+import { check } from 'k6';
+const B = 'http://localhost:8080';
+const J = { headers: { 'Content-Type': 'application/json' } };
+export const options = {
+  scenarios: {
+    mix: { executor: 'constant-vus', vus: 10, duration: '60s' },
+  },
+};
+export function setup() {
+  const users = [];
+  for (let i = 0; i < 20; i++) {
+    const u = { username: `u${i}`, email: `u${i}@x.io`, password: 'pw123456' };
+    let r = http.post(`${B}/users`, JSON.stringify({ user: u }), J);
+    if (r.status !== 201) r = http.post(`${B}/users/login`, JSON.stringify({ user: { email: u.email, password: u.password } }), J);
+    users.push({ name: u.username, token: r.json('user.token') });
+  }
+  const slugs = [];
+  for (let i = 0; i < 200; i++) {
+    const u = users[i % users.length];
+    const r = http.post(`${B}/articles`, JSON.stringify({ article: { title: `seed ${i} ${Date.now()}`, description: 'd', body: 'b'.repeat(500), tagList: [`t${i % 10}`, 'all'] } }),
+      { headers: { 'Content-Type': 'application/json', Authorization: `Token ${u.token}` } });
+    if (r.status === 200) slugs.push(r.json('article.slug'));
+  }
+  for (let i = 0; i < users.length; i++) for (let j = 1; j <= 5; j++)
+    http.post(`${B}/profiles/${users[(i + j) % users.length].name}/follow`, null, { headers: { Authorization: `Token ${users[i].token}` } });
+  for (let i = 0; i < 400; i++) {
+    const u = users[i % users.length];
+    http.post(`${B}/articles/${slugs[i % slugs.length]}/comments`, JSON.stringify({ comment: { body: 'c' } }), { headers: { 'Content-Type': 'application/json', Authorization: `Token ${u.token}` } });
+  }
+  return { users, slugs };
+}
+function auth(u) { return { headers: { 'Content-Type': 'application/json', Authorization: `Token ${u.token}` } }; }
+function gql(q, u, name) {
+  const h = { 'Content-Type': 'application/json' }; if (u) h.Authorization = `Token ${u.token}`;
+  return http.post(`${B}/graphql`, JSON.stringify({ query: q }), { headers: h, tags: { group: name } });
+}
+export default function (d) {
+  const u = d.users[Math.floor(Math.random() * d.users.length)];
+  const s = d.slugs[Math.floor(Math.random() * d.slugs.length)];
+  const x = Math.random();
+  let r;
+  if (x < 0.20) r = http.get(`${B}/articles?limit=20&offset=${Math.floor(Math.random()*100)}`, { tags: { group: 'rest_read_list' } });
+  else if (x < 0.30) r = http.get(`${B}/articles?tag=t3`, { tags: { group: 'rest_read_list' } });
+  else if (x < 0.40) r = http.get(`${B}/articles/feed`, Object.assign(auth(u), { tags: { group: 'rest_read_feed' } }));
+  else if (x < 0.55) r = http.get(`${B}/articles/${s}`, { tags: { group: 'rest_read_item' } });
+  else if (x < 0.62) r = http.get(`${B}/articles/${s}/comments`, { tags: { group: 'rest_read_item' } });
+  else if (x < 0.67) r = http.get(`${B}/tags`, { tags: { group: 'rest_read_item' } });
+  else if (x < 0.70) r = http.get(`${B}/profiles/${u.name}`, { tags: { group: 'rest_read_item' } });
+  else if (x < 0.73) r = http.get(`${B}/user`, Object.assign(auth(u), { tags: { group: 'rest_read_item' } }));
+  else if (x < 0.76) r = http.post(`${B}/users/login`, JSON.stringify({ user: { email: `${u.name}@x.io`, password: 'pw123456' } }), { headers: J.headers, tags: { group: 'rest_auth' } });
+  else if (x < 0.80) r = http.post(`${B}/articles/${s}/favorite`, null, Object.assign(auth(u), { tags: { group: 'rest_write' } }));
+  else if (x < 0.83) r = http.post(`${B}/articles/${s}/comments`, JSON.stringify({ comment: { body: 'hi' } }), Object.assign(auth(u), { tags: { group: 'rest_write' } }));
+  else if (x < 0.84) r = http.post(`${B}/articles`, JSON.stringify({ article: { title: `t ${Math.random()}`, description: 'd', body: 'b', tagList: ['all'] } }), Object.assign(auth(u), { tags: { group: 'rest_write' } }));
+  else if (x < 0.90) r = gql(`{ articles(first: 20) { edges { node { slug title favoritesCount author { username } } } pageInfo { hasNextPage } } }`, null, 'gql_query');
+  else if (x < 0.94) r = gql(`{ article(slug: "${s}") { title comments(first: 10) { edges { node { body author { username } } } } } }`, null, 'gql_query');
+  else if (x < 0.97) r = gql(`{ feed(first: 20) { edges { node { slug } } } }`, u, 'gql_query');
+  else r = gql(`mutation { favoriteArticle(slug: "${s}") { article { favoritesCount } } }`, u, 'gql_mutation');
+  check(r, { 'not 5xx': (res) => res.status < 500, 'gql no errors': (res) => !res.url.endsWith('/graphql') || !res.json('errors') });
+}

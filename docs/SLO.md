@@ -1,0 +1,153 @@
+# Service Level Objectives: RealWorld (Conduit) API
+
+Status: **draft for review**. Targets are a starting proposal, calibrated against a local baseline (below). Revisit them after 28 days of real traffic.
+
+## 1. Scope
+
+The service is a single Spring Boot 2.6 process that serves:
+
+- **REST API** (Spring MVC controllers in `io.spring.api`), authenticated with `Authorization: Token <jwt>`.
+- **GraphQL API** at `POST /graphql` (Netflix DGS 4.9, schema in `src/main/resources/schema/schema.graphqls`). `/graphql` is `permitAll` in `WebSecurityConfig`; auth is enforced per field via `SecurityUtil`.
+- **Persistence**: SQLite file (`dev.db`) through MyBatis. SQLite allows one writer at a time, which is why writes get their own SLO.
+
+Out of scope: `/graphiql` (developer UI), `OPTIONS` preflight, and the static image URL (`image.default`, an external host).
+
+## 2. Endpoint groups
+
+Endpoints are grouped by what the user is doing and by cost profile. Each group has one availability SLO and one latency SLO.
+
+| Group | REST endpoints | GraphQL operations |
+|---|---|---|
+| **Browse** (list/feed reads) | `GET /articles` (filters `tag`, `author`, `favorited`, `offset`/`limit`), `GET /articles/feed` | `query articles`, `query feed`, `Profile.articles`, `Profile.favorites`, `Profile.feed` |
+| **Read** (single-resource reads) | `GET /articles/{slug}`, `GET /articles/{slug}/comments`, `GET /tags`, `GET /profiles/{username}`, `GET /user` | `query article`, `query profile`, `query me`, `query tags`, `Article.comments` |
+| **Auth** | `POST /users`, `POST /users/login` | `mutation createUser`, `mutation login` |
+| **Write** | `POST /articles`, `PUT/DELETE /articles/{slug}`, `POST/DELETE /articles/{slug}/favorite`, `POST /articles/{slug}/comments`, `DELETE /articles/{slug}/comments/{id}`, `POST/DELETE /profiles/{username}/follow`, `PUT /user` | `mutation updateUser`, `followUser`, `unfollowUser`, `createArticle`, `updateArticle`, `favoriteArticle`, `unfavoriteArticle`, `deleteArticle`, `addComment`, `deleteComment` |
+
+A GraphQL request is assigned to the group of its root field. A request with several root fields counts in the slowest group (Write > Auth > Browse > Read).
+
+## 3. SLIs
+
+All SLIs are request-based, measured server-side at the application (or at the load balancer in front of it, if one exists), over a **rolling 28-day window**.
+
+### Availability
+
+`availability = good requests / valid requests`
+
+- **REST**: valid = every request to a group endpoint. Good = HTTP status `< 500`. 4xx responses (401 missing/invalid token, 403 not owner, 404 unknown slug, 422 validation or bad credentials) are client errors and count as good.
+- **GraphQL**: DGS returns HTTP 200 even when a resolver fails, so the status code is not enough. Good = HTTP status `< 500` **and** no entry in `errors[]` whose `extensions.errorType` is `INTERNAL` or `UNAVAILABLE`. Errors typed `UNAUTHENTICATED`, `BAD_REQUEST`, `NOT_FOUND`, `PERMISSION_DENIED` are client errors and count as good.
+  - Gap today: client errors are mis-typed as `INTERNAL` (see §7), so this SLI over-counts failures until that is fixed.
+
+### Latency
+
+`latency = requests served faster than the threshold / valid requests`, using server-side duration (request received to response written), counting only good requests. Each group has two thresholds: a typical one (95% of requests) and a tail one (99%).
+
+## 4. Proposed targets
+
+| Group | Availability SLO (28d) | Error budget (28d) | Latency SLO | Local baseline (p95 / p99) |
+|---|---|---|---|---|
+| **Browse** | 99.9% | 0.1% of requests (≈40 min of full outage) | 95% < 200 ms, 99% < 500 ms | 55 ms / 90 ms |
+| **Read** | 99.9% | 0.1% (≈40 min) | 95% < 100 ms, 99% < 300 ms | 18 ms / 38 ms |
+| **Auth** | 99.9% | 0.1% (≈40 min) | 95% < 400 ms, 99% < 800 ms | 238 ms / 268 ms |
+| **Write** | 99.5% | 0.5% (≈3 h 22 min) | 95% < 300 ms, 99% < 1000 ms | 41 ms / 69 ms; **99.17% available** under load |
+| GraphQL (all ops, roll-up) | 99.9% | 0.1% (≈40 min) | 95% < 300 ms, 99% < 1000 ms | 65 ms / 104 ms (queries), 48 ms / 89 ms (mutations) |
+
+Notes on the numbers:
+
+- Error budget minutes assume uniform traffic: 28 d = 40,320 min, so 0.1% = 40.3 min and 0.5% = 201.6 min. The budget is spent in requests, not minutes.
+- Latency budget: 5% of requests may exceed the 95% threshold and 1% may exceed the 99% threshold in the window.
+- Thresholds are set at roughly 3-4x the local p95/p99 to leave room for real networks, bigger datasets and slower hosts, while still catching regressions such as an N+1 query or a missing index.
+- **Auth** is slower by design: BCrypt (`BCryptPasswordEncoder`, default strength 10) dominates the request. Do not lower that threshold by weakening the hash.
+- **Write** is 99.5%, not 99.9%, because SQLite allows one writer at a time. Even 99.5% is **not met today** under concurrent writes (§7). Raise it to 99.9% once writes stop failing with `SQLITE_BUSY`.
+- The GraphQL roll-up gives a single number for the `/graphql` URI. Each GraphQL operation also counts toward its group above.
+
+### Baseline used for calibration
+
+Local run of `docs/slo/baseline-load.js` (k6): 10 VUs for 60 s, ~405 req/s, seeded with 20 users, 200 articles and 400 comments, against `./gradlew bootRun` (JDK 11, SQLite file DB, default `application.properties` including DEBUG SQL logging) on a single dev VM. 26,513 requests in total.
+
+| Group | Requests | p50 | p90 | p95 | p99 | max | 5xx |
+|---|---|---|---|---|---|---|---|
+| Browse (`rest_read_list` + `rest_read_feed`) | 10,306 | 16-25 ms | 33-46 ms | 43-55 ms | 74-90 ms | 253 ms | 0 |
+| Read (`rest_read_item`) | 8,552 | 4 ms | 13 ms | 18 ms | 38 ms | 217 ms | 0 |
+| Auth (`rest_auth`) | 792 | 162 ms | 226 ms | 238 ms | 268 ms | 502 ms | 0 |
+| Write (`rest_write`) | 2,037 | 15 ms | 31 ms | 41 ms | 69 ms | 274 ms | **17** (`SQLITE_BUSY`) |
+| GraphQL queries | 3,331 | 23 ms | 52 ms | 65 ms | 104 ms | 433 ms | 0 |
+| GraphQL mutations | 775 | 17 ms | 36 ms | 48 ms | 89 ms | 158 ms | 0 |
+
+This is a single-host lab number, not production evidence. Replace it with 28 days of real data before the targets are committed.
+
+## 5. How to measure each SLI with what the app exposes today
+
+What the app exposes today:
+
+- **No metrics endpoint.** `spring-boot-starter-actuator` and Micrometer are not dependencies. `/actuator/health` returns 401 (it falls through to `anyRequest().authenticated()`).
+- **No HTTP access log.** Tomcat access logging is off, so there is no per-request status or duration record.
+- **Application logs only**: one `ERROR ... Servlet.service() for servlet [dispatcherServlet] ... threw exception` line per unhandled REST 5xx, DGS `Exception while executing data fetcher` stack traces for GraphQL resolver failures, and MyBatis SQL at DEBUG (about 50 MB of log per minute at 400 req/s).
+
+So, today:
+
+| SLI | Can be measured today? | How |
+|---|---|---|
+| REST availability | Partly | Synthetic probes (below) measure it end to end. Counting `dispatcherServlet ... threw exception` log lines gives the number of 5xx (bad events) but not the total requests, so no ratio without a proxy or LB log. |
+| REST latency | Synthetic only | Probe response times. Nothing server-side records duration. |
+| GraphQL availability | Synthetic only | Probes that check `errors[]` in the body. The logs show resolver failures but not the request total. |
+| GraphQL latency | Synthetic only | Probe response times. |
+
+**Synthetic probing (available now).** Run a low-rate probe (for example k6 or a blackbox exporter, 1 request per group every 30 s) from outside the host against one representative call per group:
+
+- Browse: `GET /articles?limit=20`
+- Read: `GET /tags` and `GET /articles/{known-slug}`
+- Auth: `POST /users/login` with a dedicated probe account
+- Write: `POST /articles/{probe-slug}/favorite` followed by `DELETE` (idempotent pair) with the probe account's token
+- GraphQL: `{ articles(first: 20) { edges { node { slug } } } }`, checking `errors` is absent
+
+Probe SLI = successful probes / total probes and probe duration under threshold. This measures availability as a user sees it, but it is a sample, not every request.
+
+## 6. Instrumentation needed for request-based SLIs (recommended follow-up)
+
+These are small, additive changes. They are not part of this PR.
+
+1. **HTTP metrics.** Add `spring-boot-starter-actuator` and `micrometer-registry-prometheus`. Spring MVC then records `http_server_requests_seconds{method, uri, status, outcome}` with `uri` as the route template (`/articles/{slug}`), which maps directly onto the groups in §2.
+   ```properties
+   management.endpoints.web.exposure.include=health,prometheus
+   management.metrics.distribution.slo.http.server.requests=100ms,200ms,300ms,400ms,500ms,800ms,1s
+   ```
+   `WebSecurityConfig` must `permitAll` `/actuator/health` and `/actuator/prometheus`, or the scrape should go through a separate management port (`management.server.port`).
+2. **GraphQL metrics.** Add `com.netflix.graphql.dgs:graphql-dgs-spring-boot-micrometer` (same version as the DGS starter). It records `gql.query` timers tagged by operation and outcome, and `gql.error` counters tagged by `gql.errorType`. Note that every `/graphql` call shows up as a single `uri="/graphql"` in `http_server_requests`, so the per-operation split must come from the DGS metrics.
+3. **Liveness and readiness.** `/actuator/health` (with the DB health indicator) can serve as the probe target for uptime checks and load balancers.
+
+Example queries once (1) is in place (Prometheus, Browse group):
+
+```promql
+# Availability over 28 days
+sum(rate(http_server_requests_seconds_count{uri=~"/articles|/articles/feed", outcome!="SERVER_ERROR"}[28d]))
+/
+sum(rate(http_server_requests_seconds_count{uri=~"/articles|/articles/feed"}[28d]))
+
+# Latency: share of requests under 200 ms
+sum(rate(http_server_requests_seconds_bucket{uri=~"/articles|/articles/feed", le="0.2"}[28d]))
+/
+sum(rate(http_server_requests_seconds_count{uri=~"/articles|/articles/feed"}[28d]))
+```
+
+Alert on error-budget burn rate, not on single errors. Use multi-window alerts: page at 14.4x burn over 1 h (and 5 min), open a ticket at 6x over 6 h (and 30 min).
+
+## 7. Risks found while drafting (they affect whether the targets are reachable)
+
+1. **Concurrent writes fail with `SQLITE_BUSY`.** In the baseline, 17 of 2,037 REST writes (0.83%) returned 500 with `[SQLITE_BUSY] The database file is locked`. That alone breaks the 99.5% Write SLO. Possible fixes: set a SQLite `busy_timeout` and WAL journal mode on the datasource, serialize writes through a pool of size 1, or move to a server database (Postgres or MySQL) for production.
+2. **No effective query timeout.** `mybatis.configuration.default-statement-timeout=3000` is in **seconds** (about 50 minutes), so a slow query holds a request thread almost indefinitely. A latency SLO can't be protected without a real timeout (for example 3-5 s).
+3. **GraphQL client errors are typed `INTERNAL`.** `{ me { username } }` without a token, and `article(slug: "missing")`, both return HTTP 200 with `extensions.errorType: "INTERNAL"`. `GraphQLCustomizeExceptionHandler` only maps `InvalidAuthenticationException` and `ConstraintViolationException`. `ResourceNotFoundException`, `NoAuthorizationException` and `DgsInvalidInputArgumentException` (missing `Authorization` header) should map to `NOT_FOUND`, `PERMISSION_DENIED` and `UNAUTHENTICATED`. Otherwise the GraphQL availability SLI counts user mistakes as outages.
+4. **DEBUG SQL logging in the default profile.** `logging.level.io.spring.infrastructure.mybatis.*=DEBUG` writes about 50 MB per minute at 400 req/s. That adds latency and disk-full risk. Drop to INFO outside development.
+5. **Single process, file database.** Every group shares one JVM and one SQLite file, so an outage burns all budgets at once. Per-group SLOs still help: they show which user journey suffers first.
+
+## 8. Error budget policy (proposal)
+
+- **Budget remaining > 50%**: normal feature work.
+- **Budget remaining 0-50%**: changes that touch the affected group need a rollback plan, and reliability fixes from §7 take priority.
+- **Budget exhausted**: freeze feature changes for the affected group until the 28-day SLI is back above target, except reliability fixes and security patches.
+- Review targets quarterly, or after any incident that consumed more than 25% of a budget.
+
+## 9. Open questions
+
+- Where does the app run in production, and is there a load balancer or ingress whose access logs could provide request-based SLIs before the app is instrumented?
+- Is SQLite the production database? If not, recalibrate the Write targets on the real database.
+- Are there client-side latency expectations (for example a frontend time-to-first-render budget) that should tighten the Browse thresholds?
