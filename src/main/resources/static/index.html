@@ -245,15 +245,15 @@
           showMessage("Article published.");
           loadArticle(data.article.slug);
         }).catch(function (err) {
-          if (err.status === 401) { logout(); showMessage("Session expired, please sign in again.", true); return; }
+          if (err.status === 401) { logout(true); showMessage("Session expired, please sign in again.", true); return; }
           showMessage(err.message, true);
         });
       });
 
-      function logout() {
+      function logout(keepDraft) {
         localStorage.removeItem(TOKEN_KEY);
         localStorage.removeItem(USER_KEY);
-        $("editor-form").reset();
+        if (!keepDraft) $("editor-form").reset();
         renderAuthState();
       }
 
