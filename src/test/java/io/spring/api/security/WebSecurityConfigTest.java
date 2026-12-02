@@ -3,6 +3,8 @@ package io.spring.api.security;
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
 import io.spring.JacksonCustomizations;
@@ -11,6 +13,7 @@ import io.spring.application.TagsQueryService;
 import io.spring.core.service.JwtService;
 import io.spring.core.user.UserRepository;
 import java.util.Arrays;
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -19,6 +22,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 
 @WebMvcTest(TagsApi.class)
 @Import({WebSecurityConfig.class, JacksonCustomizations.class})
@@ -75,12 +79,15 @@ public class WebSecurityConfigTest {
   }
 
   @Test
-  public void should_not_create_http_session() {
-    given()
-        .when()
-        .get("/tags")
-        .then()
-        .statusCode(200)
-        .header("Set-Cookie", org.hamcrest.Matchers.nullValue());
+  public void should_not_create_http_session() throws Exception {
+    MvcResult result = mvc.perform(get("/tags")).andExpect(status().isOk()).andReturn();
+    Assertions.assertNull(result.getRequest().getSession(false));
+  }
+
+  @Test
+  public void should_not_create_http_session_when_access_is_denied() throws Exception {
+    MvcResult result =
+        mvc.perform(get("/user")).andExpect(status().isUnauthorized()).andReturn();
+    Assertions.assertNull(result.getRequest().getSession(false));
   }
 }
