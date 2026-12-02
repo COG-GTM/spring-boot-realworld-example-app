@@ -14,14 +14,32 @@ import io.spring.graphql.types.PageInfo;
 import java.util.Arrays;
 import java.util.Collections;
 import org.joda.time.DateTime;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 public class ArticleDatafetcherPageInfoTest {
 
   private final ArticleQueryService articleQueryService = mock(ArticleQueryService.class);
   private final ArticleDatafetcher datafetcher =
       new ArticleDatafetcher(articleQueryService, mock(UserRepository.class));
+
+  @BeforeEach
+  public void setUp() {
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new AnonymousAuthenticationToken(
+                "key", "anonymous", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")));
+  }
+
+  @AfterEach
+  public void tearDown() {
+    SecurityContextHolder.clearContext();
+  }
 
   @Test
   public void should_build_page_info_with_string_cursors_and_flags() {
