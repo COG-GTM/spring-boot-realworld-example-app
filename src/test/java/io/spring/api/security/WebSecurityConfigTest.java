@@ -22,6 +22,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -128,6 +129,15 @@ public class WebSecurityConfigTest {
     MvcResult result =
         mvc.perform(get("/user").header("Authorization", TOKEN))
             .andExpect(status().isOk())
+            .andReturn();
+    assertNull(result.getRequest().getSession(false));
+  }
+
+  @Test
+  public void should_not_create_http_session_for_denied_request() throws Exception {
+    MvcResult result =
+        mvc.perform(get("/user").accept(MediaType.TEXT_HTML))
+            .andExpect(status().isUnauthorized())
             .andReturn();
     assertNull(result.getRequest().getSession(false));
   }
