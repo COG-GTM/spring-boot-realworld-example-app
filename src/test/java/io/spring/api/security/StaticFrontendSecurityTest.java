@@ -1,7 +1,9 @@
 package io.spring.api.security;
 
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.containsString;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -26,8 +28,8 @@ import org.springframework.test.web.servlet.ResultMatcher;
 public class StaticFrontendSecurityTest {
   @Autowired private MockMvc mvc;
 
-  private static ResultMatcher notUnauthorized() {
-    return result -> assertNotEquals(401, result.getResponse().getStatus());
+  private static ResultMatcher servedOrNotFound() {
+    return result -> assertThat(result.getResponse().getStatus(), anyOf(is(200), is(404)));
   }
 
   @Test
@@ -52,15 +54,15 @@ public class StaticFrontendSecurityTest {
 
   @Test
   public void should_not_require_auth_for_favicon() throws Exception {
-    mvc.perform(get("/favicon.ico")).andExpect(notUnauthorized());
+    mvc.perform(get("/favicon.ico")).andExpect(servedOrNotFound());
   }
 
   @Test
   public void should_allow_head_on_static_files_without_auth() throws Exception {
     mvc.perform(head("/index.html")).andExpect(status().isOk());
     mvc.perform(head("/style.css")).andExpect(status().isOk());
-    mvc.perform(head("/")).andExpect(notUnauthorized());
-    mvc.perform(head("/favicon.ico")).andExpect(notUnauthorized());
+    mvc.perform(head("/")).andExpect(status().isOk()).andExpect(forwardedUrl("index.html"));
+    mvc.perform(head("/favicon.ico")).andExpect(servedOrNotFound());
   }
 
   @Test
@@ -76,6 +78,7 @@ public class StaticFrontendSecurityTest {
   @Test
   public void should_still_require_auth_for_other_static_files() throws Exception {
     mvc.perform(get("/other.html")).andExpect(status().isUnauthorized());
+    mvc.perform(head("/other.html")).andExpect(status().isUnauthorized());
   }
 
   @Test
