@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import graphql.execution.DataFetcherResult;
 import io.spring.application.ArticleQueryService;
+import io.spring.application.CursorPageParameter;
 import io.spring.application.CursorPager;
 import io.spring.application.CursorPager.Direction;
 import io.spring.application.data.ArticleData;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
@@ -71,6 +73,13 @@ public class ArticleDatafetcherTest {
     Assertions.assertFalse(pageInfo.getHasPreviousPage());
     Assertions.assertEquals(2, result.getData().getEdges().size());
     Assertions.assertEquals("2000", result.getData().getEdges().get(0).getCursor());
+
+    ArgumentCaptor<CursorPageParameter<DateTime>> captor =
+        ArgumentCaptor.forClass(CursorPageParameter.class);
+    verify(articleQueryService).findUserFeedWithCursor(eq(user), captor.capture());
+    Assertions.assertEquals(Direction.NEXT, captor.getValue().getDirection());
+    Assertions.assertEquals(2, captor.getValue().getLimit());
+    Assertions.assertNull(captor.getValue().getCursor());
   }
 
   @Test
@@ -86,6 +95,13 @@ public class ArticleDatafetcherTest {
     Assertions.assertEquals("3000", pageInfo.getEndCursor());
     Assertions.assertFalse(pageInfo.getHasNextPage());
     Assertions.assertTrue(pageInfo.getHasPreviousPage());
+
+    ArgumentCaptor<CursorPageParameter<DateTime>> captor =
+        ArgumentCaptor.forClass(CursorPageParameter.class);
+    verify(articleQueryService).findUserFeedWithCursor(eq(user), captor.capture());
+    Assertions.assertEquals(Direction.PREV, captor.getValue().getDirection());
+    Assertions.assertEquals(1, captor.getValue().getLimit());
+    Assertions.assertEquals(4000L, captor.getValue().getCursor().getMillis());
   }
 
   @Test

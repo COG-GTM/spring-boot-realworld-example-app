@@ -4,10 +4,12 @@ import static io.spring.TestHelper.articleDataFixture;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.netflix.graphql.dgs.DgsDataFetchingEnvironment;
 import io.spring.application.CommentQueryService;
+import io.spring.application.CursorPageParameter;
 import io.spring.application.CursorPager;
 import io.spring.application.CursorPager.Direction;
 import io.spring.application.data.ArticleData;
@@ -26,6 +28,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -97,6 +100,14 @@ public class CommentDatafetcherTest {
 
     Assertions.assertTrue(pageInfo.getHasPreviousPage());
     Assertions.assertFalse(pageInfo.getHasNextPage());
+
+    ArgumentCaptor<CursorPageParameter<DateTime>> captor =
+        ArgumentCaptor.forClass(CursorPageParameter.class);
+    verify(commentQueryService)
+        .findByArticleIdWithCursor(eq(articleData.getId()), eq(null), captor.capture());
+    Assertions.assertEquals(Direction.PREV, captor.getValue().getDirection());
+    Assertions.assertEquals(1, captor.getValue().getLimit());
+    Assertions.assertEquals(7000L, captor.getValue().getCursor().getMillis());
   }
 
   @Test
