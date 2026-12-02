@@ -84,9 +84,9 @@ public class GraphQLCustomizeExceptionHandlerTest {
   }
 
   @Test
-  public void should_convert_bean_violations_to_error_data() {
-    Set<ConstraintViolation<Param>> violations = validator.validate(new Param("bad", ""));
-    ConstraintViolationException cve = new ConstraintViolationException(violations);
+  public void should_convert_method_violations_to_error_data_without_path_prefix()
+      throws Exception {
+    ConstraintViolationException cve = methodViolations(new Param("bad", ""));
 
     Error error = GraphQLCustomizeExceptionHandler.getErrorsAsData(cve);
 
