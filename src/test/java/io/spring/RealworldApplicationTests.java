@@ -1,5 +1,7 @@
 package io.spring;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,5 +30,12 @@ public class RealworldApplicationTests {
                 .content("{\"query\":\"{ tags }\"}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.tags").isArray());
+  }
+
+  @Test
+  public void should_serve_graphql_schema_json() throws Exception {
+    mvc.perform(get("/schema.json").with(user("tester")))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.__schema.queryType.name").value("Query"));
   }
 }
