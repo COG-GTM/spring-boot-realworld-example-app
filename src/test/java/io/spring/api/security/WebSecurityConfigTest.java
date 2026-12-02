@@ -86,8 +86,7 @@ public class WebSecurityConfigTest {
 
   @Test
   public void should_not_create_http_session_when_access_is_denied() throws Exception {
-    MvcResult result =
-        mvc.perform(get("/user")).andExpect(status().isUnauthorized()).andReturn();
+    MvcResult result = mvc.perform(get("/user")).andExpect(status().isUnauthorized()).andReturn();
     Assertions.assertNull(result.getRequest().getSession(false));
   }
 }
