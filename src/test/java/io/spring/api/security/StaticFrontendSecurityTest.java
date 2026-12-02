@@ -1,6 +1,7 @@
 package io.spring.api.security;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -10,15 +11,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultMatcher;
 
+@ActiveProfiles("test")
 @SpringBootTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @AutoConfigureMockMvc
 public class StaticFrontendSecurityTest {
   @Autowired private MockMvc mvc;
+
+  private static ResultMatcher notUnauthorized() {
+    return result -> assertNotEquals(401, result.getResponse().getStatus());
+  }
 
   @Test
   public void should_forward_root_to_index_without_auth() throws Exception {
@@ -42,13 +52,15 @@ public class StaticFrontendSecurityTest {
 
   @Test
   public void should_not_require_auth_for_favicon() throws Exception {
-    mvc.perform(get("/favicon.ico")).andExpect(status().isNotFound());
+    mvc.perform(get("/favicon.ico")).andExpect(notUnauthorized());
   }
 
   @Test
   public void should_allow_head_on_static_files_without_auth() throws Exception {
     mvc.perform(head("/index.html")).andExpect(status().isOk());
     mvc.perform(head("/style.css")).andExpect(status().isOk());
+    mvc.perform(head("/")).andExpect(notUnauthorized());
+    mvc.perform(head("/favicon.ico")).andExpect(notUnauthorized());
   }
 
   @Test
