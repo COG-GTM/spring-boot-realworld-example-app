@@ -46,8 +46,14 @@ public class StaticFrontendSecurityTest {
   }
 
   @Test
-  public void should_still_require_auth_for_head_on_index() throws Exception {
-    mvc.perform(head("/index.html")).andExpect(status().isUnauthorized());
+  public void should_allow_head_on_static_files_without_auth() throws Exception {
+    mvc.perform(head("/index.html")).andExpect(status().isOk());
+    mvc.perform(head("/style.css")).andExpect(status().isOk());
+  }
+
+  @Test
+  public void should_still_require_auth_for_head_on_protected_api() throws Exception {
+    mvc.perform(head("/user")).andExpect(status().isUnauthorized());
   }
 
   @Test
