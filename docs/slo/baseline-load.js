@@ -16,7 +16,9 @@ export function setup() {
     const u = { username: `u${i}`, email: `u${i}@x.io`, password: 'pw123456' };
     let r = http.post(`${B}/users`, JSON.stringify({ user: u }), J);
     if (r.status !== 201) r = http.post(`${B}/users/login`, JSON.stringify({ user: { email: u.email, password: u.password } }), J);
-    users.push({ name: u.username, token: r.json('user.token') });
+    const token = r.status === 200 || r.status === 201 ? r.json('user.token') : null;
+    if (!token) throw new Error(`seed: signup/login failed for ${u.username} (HTTP ${r.status})`);
+    users.push({ name: u.username, token });
   }
   const slugs = [];
   for (let i = 0; i < 200; i++) {
@@ -25,6 +27,7 @@ export function setup() {
       { headers: { 'Content-Type': 'application/json', Authorization: `Token ${u.token}` } });
     if (r.status === 200) slugs.push(r.json('article.slug'));
   }
+  if (slugs.length < 200) throw new Error(`seed: only ${slugs.length}/200 articles created`);
   for (let i = 0; i < users.length; i++) for (let j = 1; j <= 5; j++)
     http.post(`${B}/profiles/${users[(i + j) % users.length].name}/follow`, null, { headers: { Authorization: `Token ${users[i].token}` } });
   for (let i = 0; i < 400; i++) {
@@ -59,5 +62,5 @@ export default function (d) {
   else if (x < 0.94) r = gql(`{ article(slug: "${s}") { title comments(first: 10) { edges { node { body author { username } } } } } }`, null, 'gql_query');
   else if (x < 0.97) r = gql(`{ feed(first: 20) { edges { node { slug } } } }`, u, 'gql_query');
   else r = gql(`mutation { favoriteArticle(slug: "${s}") { article { favoritesCount } } }`, u, 'gql_mutation');
-  check(r, { 'not 5xx': (res) => res.status < 500, 'gql no errors': (res) => !res.url.endsWith('/graphql') || !res.json('errors') });
+  check(r, { 'not 5xx': (res) => res.status < 500, 'gql no errors': (res) => !res.url.endsWith('/graphql') || (res.status < 500 && !res.json('errors')) });
 }
