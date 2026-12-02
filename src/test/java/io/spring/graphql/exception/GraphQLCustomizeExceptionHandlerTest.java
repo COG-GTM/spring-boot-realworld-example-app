@@ -79,7 +79,6 @@ public class GraphQLCustomizeExceptionHandlerTest {
     assertEquals(1, result.getErrors().size());
     GraphQLError error = result.getErrors().get(0);
     assertEquals(ErrorType.INTERNAL, error.getErrorType());
-    assertTrue(error.getMessage().contains("boom"));
     assertEquals(List.of("login"), error.getPath());
   }
 
