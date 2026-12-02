@@ -2,6 +2,7 @@ package io.spring.infrastructure.service;
 
 import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
+import java.util.Base64;
 import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,7 +14,9 @@ public class DefaultJwtServiceTest {
 
   @BeforeEach
   public void setUp() {
-    jwtService = new DefaultJwtService("123123123123123123123123123123123123123123123123123123123123", 3600);
+    jwtService =
+        new DefaultJwtService(
+            "123123123123123123123123123123123123123123123123123123123123123123123123", 3600);
   }
 
   @Test
@@ -24,6 +27,13 @@ public class DefaultJwtServiceTest {
     Optional<String> optional = jwtService.getSubFromToken(token);
     Assertions.assertTrue(optional.isPresent());
     Assertions.assertEquals(optional.get(), user.getId());
+  }
+
+  @Test
+  public void should_sign_with_hs512() {
+    String token = jwtService.toToken(new User("email@email.com", "username", "123", "", ""));
+    String header = new String(Base64.getUrlDecoder().decode(token.split("\\.")[0]));
+    Assertions.assertTrue(header.contains("\"alg\":\"HS512\""), header);
   }
 
   @Test
