@@ -119,16 +119,16 @@ These are small, additive changes. They are not part of this PR.
    - A servlet filter on `/graphql` that times the whole request (received to response written) and records `graphql_slo_requests_seconds{slo_group, outcome}` as a histogram with the same SLO buckets. HTTP 5xx is recorded as bad. Requests that fail before DGS assigns a group (unparseable body, a filter error) get `slo_group="unknown"`: they count in the GraphQL roll-up but in no endpoint group.
 3. **Liveness and readiness.** Enable the probe groups (`management.endpoint.health.probes.enabled=true`). Point process restarts at `/actuator/health/liveness`, which ignores the database, and load balancers and uptime checks at `/actuator/health/readiness` with the DB health indicator added (`management.endpoint.health.group.readiness.include=readinessState,db`). A database outage then takes the instance out of rotation instead of restarting a healthy JVM.
 
-Example queries once (1) is in place (Prometheus, Browse group). Always filter on `method` too, because `POST /articles` (Write) shares the `/articles` URI with `GET /articles` (Browse):
+Example queries once (1) is in place (Prometheus, Browse group). Always filter on `method` too, because `POST /articles` (Write) shares the `/articles` URI with `GET /articles` (Browse). `or vector(0)` makes a full outage (only 5xx series) read as 0 instead of no data:
 
 ```promql
 # Availability over 28 days
-sum(rate(http_server_requests_seconds_count{method="GET", uri=~"/articles|/articles/feed", outcome!="SERVER_ERROR"}[28d]))
+(sum(rate(http_server_requests_seconds_count{method="GET", uri=~"/articles|/articles/feed", outcome!="SERVER_ERROR"}[28d])) or vector(0))
 /
 sum(rate(http_server_requests_seconds_count{method="GET", uri=~"/articles|/articles/feed"}[28d]))
 
 # Latency: share of all requests that are good and under 200 ms
-sum(rate(http_server_requests_seconds_bucket{method="GET", uri=~"/articles|/articles/feed", outcome!="SERVER_ERROR", le="0.2"}[28d]))
+(sum(rate(http_server_requests_seconds_bucket{method="GET", uri=~"/articles|/articles/feed", outcome!="SERVER_ERROR", le="0.2"}[28d])) or vector(0))
 /
 sum(rate(http_server_requests_seconds_count{method="GET", uri=~"/articles|/articles/feed"}[28d]))
 ```
