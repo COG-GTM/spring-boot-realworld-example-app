@@ -43,7 +43,7 @@ public class DefaultJwtServiceTest {
 
   @Test
   public void should_parse_token_issued_before_jjwt_upgrade() {
-    // HS512 token (exp 2100-01-01) in the compact format jjwt 0.11 issued, signed with SECRET + "1231"
+    // HS512 token as issued by jjwt 0.11 (exp 2100-01-01), signed with SECRET + "1231"
     String legacyToken =
         "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJsZWdhY3ktdXNlci1pZCIsImV4cCI6NDEwMjQ0NDgwMH0"
             + ".pziqg4gVU3s2dF0f8EKPASx-ZZSR8fmoLZZgxj_N6m_jF4i8ynyLKg_U2kYtlCwXpZCG94xttuERn777lFacIw";
