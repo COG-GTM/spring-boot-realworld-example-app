@@ -41,14 +41,32 @@ public class DefaultJwtServiceTest {
     Assertions.assertTrue(header.contains("\"alg\":\"HS512\""), header);
   }
 
+  // Tokens as issued by jjwt 0.11 (sub "legacy-user-id", exp 2100-01-01); 0.11 picked the HMAC
+  // algorithm from the secret length, so cover each one.
   @Test
-  public void should_parse_token_issued_before_jjwt_upgrade() {
-    // HS512 token as issued by jjwt 0.11 (exp 2100-01-01), signed with SECRET + "1231"
-    String legacyToken =
-        "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJsZWdhY3ktdXNlci1pZCIsImV4cCI6NDEwMjQ0NDgwMH0"
-            + ".pziqg4gVU3s2dF0f8EKPASx-ZZSR8fmoLZZgxj_N6m_jF4i8ynyLKg_U2kYtlCwXpZCG94xttuERn777lFacIw";
-    JwtService service = new DefaultJwtService(SECRET + "1231", 3600);
-    Assertions.assertEquals(Optional.of("legacy-user-id"), service.getSubFromToken(legacyToken));
+  public void should_parse_hs512_token_issued_before_jjwt_upgrade() {
+    assertParsesLegacyToken(
+        SECRET + "1231",
+        "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJsZWdhY3ktdXNlci1pZCIsImV4cCI6NDEwMjQ0NDgwMH0.pziqg4gVU3s2dF0f8EKPASx-ZZSR8fmoLZZgxj_N6m_jF4i8ynyLKg_U2kYtlCwXpZCG94xttuERn777lFacIw");
+  }
+
+  @Test
+  public void should_parse_hs384_token_issued_before_jjwt_upgrade() {
+    assertParsesLegacyToken(
+        SECRET,
+        "eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJsZWdhY3ktdXNlci1pZCIsImV4cCI6NDEwMjQ0NDgwMH0.nNEgt--7XfzXrbpXNcEuAIf19XA8qzXTPMrttnKg2FWDfNSHk2pS9f1En9z-MXxd");
+  }
+
+  @Test
+  public void should_parse_hs256_token_issued_before_jjwt_upgrade() {
+    assertParsesLegacyToken(
+        SECRET.substring(0, 32),
+        "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJsZWdhY3ktdXNlci1pZCIsImV4cCI6NDEwMjQ0NDgwMH0.GxYGjz1eFuy_fpP66_YQVYZGDqTIZff_LwvM344QYkI");
+  }
+
+  private static void assertParsesLegacyToken(String secret, String token) {
+    JwtService service = new DefaultJwtService(secret, 3600);
+    Assertions.assertEquals(Optional.of("legacy-user-id"), service.getSubFromToken(token));
   }
 
   @Test
