@@ -1,6 +1,7 @@
 package io.spring.api.security;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
@@ -56,7 +57,9 @@ public class WebSecurityConfigTest {
         .options("/articles")
         .then()
         .statusCode(200)
-        .header("Access-Control-Allow-Origin", equalTo("*"));
+        .header("Access-Control-Allow-Origin", equalTo("*"))
+        .header("Access-Control-Allow-Headers", containsString("Authorization"))
+        .header("Access-Control-Allow-Headers", containsString("Content-Type"));
   }
 
   @Test
