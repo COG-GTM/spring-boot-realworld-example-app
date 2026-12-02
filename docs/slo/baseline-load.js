@@ -1,7 +1,8 @@
 // Baseline load mix used to calibrate the targets in docs/SLO.md.
 // Start the app (./gradlew bootRun, fresh dev.db), then: k6 run --out json=out.json docs/slo/baseline-load.js
 // Requests are tagged with group=<SLO endpoint group>; compute per-group percentiles from out.json.
-// Run it only against a local, disposable instance: it creates accounts with fixed passwords. Delete dev.db afterwards.
+// Run it only against a local, disposable instance and delete dev.db afterwards. Seed accounts get a random password per run
+// (or SEED_PASSWORD, to reuse accounts from an earlier run).
 import http from 'k6/http';
 import { check } from 'k6';
 const B = 'http://localhost:8080';
@@ -12,14 +13,15 @@ export const options = {
   },
 };
 export function setup() {
+  const pw = __ENV.SEED_PASSWORD || `pw-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
   const users = [];
   for (let i = 0; i < 20; i++) {
-    const u = { username: `u${i}`, email: `u${i}@x.io`, password: 'pw123456' };
+    const u = { username: `u${i}`, email: `u${i}@x.io`, password: pw };
     let r = http.post(`${B}/users`, JSON.stringify({ user: u }), J);
     if (r.status !== 201) r = http.post(`${B}/users/login`, JSON.stringify({ user: { email: u.email, password: u.password } }), J);
     const token = r.status === 200 || r.status === 201 ? r.json('user.token') : null;
     if (!token) throw new Error(`seed: signup/login failed for ${u.username} (HTTP ${r.status})`);
-    users.push({ name: u.username, token });
+    users.push({ name: u.username, email: u.email, token });
   }
   const slugs = [];
   for (let i = 0; i < 200; i++) {
@@ -40,7 +42,7 @@ export function setup() {
     if (r.status === 201) comments++;
   }
   if (follows < 100 || comments < 400) throw new Error(`seed: ${follows}/100 follows, ${comments}/400 comments`);
-  return { users, slugs };
+  return { users, slugs, pw };
 }
 function auth(u) { return { headers: { 'Content-Type': 'application/json', Authorization: `Token ${u.token}` } }; }
 function gql(q, u, name) {
@@ -69,7 +71,7 @@ export default function (d) {
   else if (x < 0.67) r = http.get(`${B}/tags`, { tags: { group: 'rest_read_item' } });
   else if (x < 0.70) r = http.get(`${B}/profiles/${u.name}`, { tags: { group: 'rest_read_item' } });
   else if (x < 0.73) r = http.get(`${B}/user`, Object.assign(auth(u), { tags: { group: 'rest_read_item' } }));
-  else if (x < 0.76) r = http.post(`${B}/users/login`, JSON.stringify({ user: { email: `${u.name}@x.io`, password: 'pw123456' } }), { headers: J.headers, tags: { group: 'rest_auth' } });
+  else if (x < 0.76) r = http.post(`${B}/users/login`, JSON.stringify({ user: { email: u.email, password: d.pw } }), { headers: J.headers, tags: { group: 'rest_auth' } });
   else if (x < 0.80) r = (Math.random() < 0.5 ? http.post : http.del)(`${B}/articles/${s}/favorite`, null, Object.assign(auth(u), { tags: { group: 'rest_write' } }));
   else if (x < 0.83) r = http.post(`${B}/articles/${s}/comments`, JSON.stringify({ comment: { body: 'hi' } }), Object.assign(auth(u), { tags: { group: 'rest_write' } }));
   else if (x < 0.84) r = http.post(`${B}/articles`, JSON.stringify({ article: { title: `t ${Math.random()}`, description: 'd', body: 'b', tagList: ['all'] } }), Object.assign(auth(u), { tags: { group: 'rest_write' } }));
