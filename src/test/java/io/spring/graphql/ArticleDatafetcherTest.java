@@ -4,6 +4,7 @@ import static io.spring.TestHelper.articleDataFixture;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import graphql.execution.DataFetcherResult;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContextHolder;
 
@@ -38,8 +40,7 @@ public class ArticleDatafetcherTest {
     user = new User("john@jacob.com", "johnjacob", "123", "", "");
     SecurityContextHolder.getContext()
         .setAuthentication(
-            new AnonymousAuthenticationToken(
-                "key", "anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")));
+            new UsernamePasswordAuthenticationToken(user, null, AuthorityUtils.NO_AUTHORITIES));
   }
 
   @AfterEach
@@ -57,7 +58,7 @@ public class ArticleDatafetcherTest {
   public void should_build_page_info_from_cursor_pager_when_paging_forward() {
     ArticleData first = articleAt("1", new DateTime(2000L));
     ArticleData second = articleAt("2", new DateTime(1000L));
-    when(articleQueryService.findUserFeedWithCursor(eq(null), any()))
+    when(articleQueryService.findUserFeedWithCursor(eq(user), any()))
         .thenReturn(new CursorPager<>(Arrays.asList(first, second), Direction.NEXT, true));
 
     DataFetcherResult<ArticlesConnection> result =
@@ -75,7 +76,7 @@ public class ArticleDatafetcherTest {
   @Test
   public void should_build_page_info_when_paging_backward() {
     ArticleData article = articleAt("1", new DateTime(3000L));
-    when(articleQueryService.findUserFeedWithCursor(eq(null), any()))
+    when(articleQueryService.findUserFeedWithCursor(eq(user), any()))
         .thenReturn(new CursorPager<>(Arrays.asList(article), Direction.PREV, true));
 
     PageInfo pageInfo =
@@ -89,7 +90,7 @@ public class ArticleDatafetcherTest {
 
   @Test
   public void should_return_null_cursors_for_empty_page() {
-    when(articleQueryService.findUserFeedWithCursor(eq(null), any()))
+    when(articleQueryService.findUserFeedWithCursor(eq(user), any()))
         .thenReturn(new CursorPager<>(new ArrayList<>(), Direction.NEXT, false));
 
     PageInfo pageInfo =
@@ -99,6 +100,20 @@ public class ArticleDatafetcherTest {
     Assertions.assertNull(pageInfo.getEndCursor());
     Assertions.assertFalse(pageInfo.getHasNextPage());
     Assertions.assertFalse(pageInfo.getHasPreviousPage());
+  }
+
+  @Test
+  public void should_query_feed_with_null_user_when_anonymous() {
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new AnonymousAuthenticationToken(
+                "key", "anonymousUser", AuthorityUtils.createAuthorityList("ROLE_ANONYMOUS")));
+    when(articleQueryService.findUserFeedWithCursor(eq(null), any()))
+        .thenReturn(new CursorPager<>(new ArrayList<>(), Direction.NEXT, false));
+
+    articleDatafetcher.getFeed(10, null, null, null, null);
+
+    verify(articleQueryService).findUserFeedWithCursor(eq(null), any());
   }
 
   @Test
