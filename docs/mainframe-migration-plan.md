@@ -254,7 +254,7 @@ src/main/resources/
 | `DD DSN=...,DISP=SHR` input file | `FlatFileItemReader` / custom fixed-length reader using a copybook codec |
 | `DD DSN=...(+1),DISP=(NEW,CATLG,DELETE)` output | `FlatFileItemWriter` to a staging path, promoted on step success (§5.5) |
 | DB2 cursor in batch | `JdbcCursorItemReader` / `MyBatisCursorItemReader` (`mybatis-spring` batch support) |
-| DB2 `INSERT`/`UPDATE` in batch | `MyBatisBatchItemWriter` reusing mapper statements from `infrastructure/mybatis/mapper` |
+| DB2 `INSERT`/`UPDATE` in batch | `MyBatisBatchItemWriter` reusing mapper statements from `infrastructure/mybatis/mapper`, only in steps whose processor makes no MyBatis calls: MyBatis cannot switch a transaction's session from the default `SIMPLE` executor (used by repositories such as `MyBatisArticleRepository`) to `BATCH`. Where the processor reads through repositories, write through the same repositories/mappers instead |
 | VSAM KSDS random read inside the loop | Repository call from the `ItemProcessor` (`core` repository interface) |
 | `COND=` / `IF (STEP1.RC > 4)` | Conditional flow: `.on("FAILED")`, `.on("COMPLETED_WITH_WARNINGS")`, `JobExecutionDecider` |
 | Return code (`RETURN-CODE`, `RC=4`, `RC=8`, `RC=16`) | `ExitStatus` per step; process exit code via `ExitCodeGenerator` for the scheduler |
