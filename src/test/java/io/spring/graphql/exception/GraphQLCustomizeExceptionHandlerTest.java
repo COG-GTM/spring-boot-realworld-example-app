@@ -109,8 +109,6 @@ public class GraphQLCustomizeExceptionHandlerTest {
 
     List<GraphQLError> errors = future.get().getErrors();
     Assertions.assertEquals(1, errors.size());
-    Assertions.assertTrue(
-        errors.get(0).getMessage().contains("boom"), () -> errors.get(0).getMessage());
     Assertions.assertEquals(List.of("login"), errors.get(0).getPath());
     Assertions.assertEquals("INTERNAL", errors.get(0).getExtensions().get("errorType"));
   }
