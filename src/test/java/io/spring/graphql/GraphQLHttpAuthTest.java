@@ -32,6 +32,10 @@ public class GraphQLHttpAuthTest {
   @BeforeEach
   public void setUp() throws Exception {
     username = "g" + UUID.randomUUID().toString().substring(0, 8);
+    token = register(username);
+  }
+
+  private String register(String name) throws Exception {
     String body =
         mockMvc
             .perform(
@@ -39,15 +43,15 @@ public class GraphQLHttpAuthTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(
                         "{\"user\":{\"email\":\""
-                            + username
+                            + name
                             + "@example.com\",\"username\":\""
-                            + username
+                            + name
                             + "\",\"password\":\"password123\"}}"))
             .andExpect(status().isCreated())
             .andReturn()
             .getResponse()
             .getContentAsString();
-    token = JsonPath.read(body, "$.user.token");
+    return JsonPath.read(body, "$.user.token");
   }
 
   @Test
@@ -102,5 +106,24 @@ public class GraphQLHttpAuthTest {
         .perform(get("/schema.json").header("Authorization", "Token " + token))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.__schema.mutationType.name").value("Mutation"));
+  }
+
+  @Test
+  public void should_return_field_error_for_duplicated_email_on_update() throws Exception {
+    String other = "g" + UUID.randomUUID().toString().substring(0, 8);
+    register(other);
+
+    mockMvc
+        .perform(
+            post("/graphql")
+                .header("Authorization", "Token " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"query\": \"mutation { updateUser(changes: {email: \\\""
+                        + other
+                        + "@example.com\\\"}) { user { email } } }\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.errors[0].extensions.errorType").value("BAD_REQUEST"))
+        .andExpect(jsonPath("$.errors[0].extensions.email[0]").value("email already exist"));
   }
 }
