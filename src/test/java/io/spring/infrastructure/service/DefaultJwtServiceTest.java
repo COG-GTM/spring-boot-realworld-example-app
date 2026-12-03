@@ -1,7 +1,10 @@
 package io.spring.infrastructure.service;
 
+import io.jsonwebtoken.security.WeakKeyException;
 import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,5 +52,50 @@ public class DefaultJwtServiceTest {
         new DefaultJwtService(
             "0123456789012345678901234567890123456789012345678901234567890123", 3600);
     Assertions.assertEquals(Optional.of("legacy-user-id"), service.getSubFromToken(token));
+  }
+
+  @Test
+  public void should_reject_token_signed_with_another_key() {
+    JwtService service =
+        new DefaultJwtService(
+            "0123456789012345678901234567890123456789012345678901234567890123", 3600);
+    JwtService otherService =
+        new DefaultJwtService(
+            "9876543210987654321098765432109876543210987654321098765432109876", 3600);
+    String token = otherService.toToken(new User("email@email.com", "username", "123", "", ""));
+    Assertions.assertTrue(otherService.getSubFromToken(token).isPresent());
+    Assertions.assertFalse(service.getSubFromToken(token).isPresent());
+  }
+
+  @Test
+  public void should_reject_unsigned_token() {
+    String header =
+        Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString("{\"alg\":\"none\"}".getBytes(StandardCharsets.UTF_8));
+    String payload =
+        Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(
+                "{\"sub\":\"user-id\",\"exp\":4102444800}".getBytes(StandardCharsets.UTF_8));
+    Assertions.assertFalse(jwtService.getSubFromToken(header + "." + payload + ".").isPresent());
+  }
+
+  @Test
+  public void should_reject_secret_shorter_than_256_bits() {
+    Assertions.assertThrows(
+        WeakKeyException.class,
+        () -> new DefaultJwtService("0123456789012345678901234567890", 3600));
+  }
+
+  @Test
+  public void should_sign_with_hs512_for_512_bit_secret() {
+    JwtService service =
+        new DefaultJwtService(
+            "0123456789012345678901234567890123456789012345678901234567890123", 3600);
+    String token = service.toToken(new User("email@email.com", "username", "123", "", ""));
+    String header =
+        new String(Base64.getUrlDecoder().decode(token.split("\\.")[0]), StandardCharsets.UTF_8);
+    Assertions.assertTrue(header.contains("\"alg\":\"HS512\""), header);
   }
 }
