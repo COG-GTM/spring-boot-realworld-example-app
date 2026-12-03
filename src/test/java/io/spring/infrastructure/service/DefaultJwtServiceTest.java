@@ -3,6 +3,7 @@ package io.spring.infrastructure.service;
 import io.jsonwebtoken.Jwts;
 import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
+import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.Optional;
 import javax.crypto.spec.SecretKeySpec;
@@ -51,9 +52,26 @@ public class DefaultJwtServiceTest {
         Jwts.builder()
             .subject("123")
             .expiration(new Date(System.currentTimeMillis() + 3600_000L))
-            .signWith(new SecretKeySpec(secret.getBytes(), "HmacSHA512"), Jwts.SIG.HS512)
+            .signWith(
+                new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA512"),
+                Jwts.SIG.HS512)
             .compact();
     JwtService service = new DefaultJwtService(secret, 3600);
     Assertions.assertEquals(Optional.of("123"), service.getSubFromToken(legacyToken));
+  }
+
+  @Test
+  public void should_sign_non_ascii_secret_as_utf8() {
+    String secret = "été-über-geheimnis-ñandú-日本語-secret-key-1234567890";
+    String token =
+        Jwts.builder()
+            .subject("123")
+            .expiration(new Date(System.currentTimeMillis() + 3600_000L))
+            .signWith(
+                new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"),
+                Jwts.SIG.HS256)
+            .compact();
+    JwtService service = new DefaultJwtService(secret, 3600);
+    Assertions.assertEquals(Optional.of("123"), service.getSubFromToken(token));
   }
 }
