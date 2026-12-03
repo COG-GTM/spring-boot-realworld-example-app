@@ -111,6 +111,21 @@ public class UsersApiTest {
   }
 
   @Test
+  public void should_show_error_message_for_password_over_72_bytes() throws Exception {
+    Map<String, Object> param = prepareRegisterParameter("john@jacob.com", "johnjacob");
+    ((Map<String, Object>) param.get("user")).put("password", "a".repeat(73));
+
+    given()
+        .contentType("application/json")
+        .body(param)
+        .when()
+        .post("/users")
+        .then()
+        .statusCode(422)
+        .body("errors.password[0]", equalTo("is too long (maximum is 72 bytes)"));
+  }
+
+  @Test
   public void should_show_error_message_for_invalid_email() throws Exception {
     String email = "johnxjacob.com";
     String username = "johnjacob";

@@ -28,4 +28,9 @@ public class TrailingSlashTest {
   public void should_still_require_auth_for_user_with_trailing_slash() throws Exception {
     mockMvc.perform(get("/user/")).andExpect(status().isUnauthorized());
   }
+
+  @Test
+  public void should_require_auth_for_feed_with_trailing_slash() throws Exception {
+    mockMvc.perform(get("/articles/feed/")).andExpect(status().isUnauthorized());
+  }
 }

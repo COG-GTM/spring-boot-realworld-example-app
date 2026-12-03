@@ -14,6 +14,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.graphql.server.WebGraphQlHandler;
 import org.springframework.graphql.server.WebGraphQlRequest;
 import org.springframework.graphql.server.webmvc.GraphQlHttpHandler;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.util.LinkedMultiValueMap;
@@ -65,8 +66,9 @@ public class GraphQLHttpConfig {
                                   .body(response.toMap()))
                       .toFuture());
             })
-        .GET(
-            "/schema.json",
+        .route(
+            RequestPredicates.path("/schema.json")
+                .and(RequestPredicates.methods(HttpMethod.GET, HttpMethod.HEAD)),
             request ->
                 ServerResponse.ok()
                     .contentType(MediaType.APPLICATION_JSON)

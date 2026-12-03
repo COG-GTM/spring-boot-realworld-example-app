@@ -22,5 +22,6 @@ public class RegisterParam {
   private String username;
 
   @NotBlank(message = "can't be empty")
+  @PasswordLengthConstraint
   private String password;
 }
