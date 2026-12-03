@@ -357,7 +357,10 @@ Steps per data domain:
 2. Record a consistent log point `T0` (DB2 LRSN/RBA, or quiesce point for VSAM).
 3. Bulk unload as of `T0` in **binary** mode (never text-mode FTP, which corrupts packed
    decimal and binary fields) and convert (§3.2).
-4. Start CDC apply from `T0`. Bulk-loaded rows are stamped with `src_log_position = T0`
+4. Start CDC apply from `T0`, with the domain's foreign keys not yet enforced (create
+   them after the overlap, or `NOT ENFORCED` on Db2), since a CDC child insert can arrive
+   before its unchanged parent's snapshot row; enforce and validate them once the bulk
+   load has finished and reconciliation is clean. Bulk-loaded rows are stamped with `src_log_position = T0`
    and written with the same guarded upsert as CDC events (§3.3), so whichever of the
    snapshot row or a newer change arrives last, the newest position wins.
 5. Reconcile (§3.4) until the domain is in steady sync, then proceed to §4 cutover.
