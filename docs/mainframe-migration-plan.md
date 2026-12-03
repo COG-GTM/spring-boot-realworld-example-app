@@ -504,7 +504,8 @@ Run after the bulk load and continuously while CDC is active:
   flag flip: (1) stop accepting updates for the domain (brief write freeze, reads
   continue) and hold the domain's Spring Batch jobs in the scheduler, (2) wait for
   in-flight Java requests and running jobs to finish, and settle every `FAILED` or
-  `STOPPED` instance: restart it to `COMPLETED`, or, if the failure persists, run the job's
+  `STOPPED` instance (an execution left `STARTED` by a killed process is first marked
+  `FAILED` in the `JobRepository`, as before any restart of it): restart it to `COMPLETED`, or, if the failure persists, run the job's
   documented backout step (§5.3), which reverses its committed chunks and deletes any
   output it already published, (3) wait until reverse-CDC
   lag is zero and the applied position covers the last Java commit, (4) restart forward
