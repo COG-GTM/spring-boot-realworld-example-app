@@ -1,6 +1,7 @@
 package io.spring.graphql;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -61,5 +62,11 @@ public class GraphQLHttpEndpointTest {
         .perform(get("/schema.json"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.__schema.queryType.name").value("Query"));
+  }
+
+  @Test
+  @WithMockUser
+  public void should_answer_head_schema_json() throws Exception {
+    mockMvc.perform(head("/schema.json")).andExpect(status().isOk());
   }
 }
