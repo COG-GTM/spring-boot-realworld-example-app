@@ -45,6 +45,11 @@ public class SecurityConfigTest {
   }
 
   @Test
+  public void should_permit_plain_options_request_without_token() throws Exception {
+    mockMvc.perform(options("/user")).andExpect(status().isOk());
+  }
+
+  @Test
   public void should_require_auth_for_unknown_url_without_token() throws Exception {
     mockMvc.perform(get("/no-such-endpoint")).andExpect(status().isUnauthorized());
   }
