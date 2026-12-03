@@ -20,9 +20,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.validation.ValidationAutoConfiguration;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(CurrentUserApi.class)
@@ -37,7 +37,7 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
 
   @Autowired private MockMvc mvc;
 
-  @MockBean private UserQueryService userQueryService;
+  @MockitoBean private UserQueryService userQueryService;
 
   @Override
   @BeforeEach
@@ -142,6 +142,25 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
         .then()
         .statusCode(422)
         .body("errors.email[0]", equalTo("email already exist"));
+  }
+
+  @Test
+  public void should_get_error_if_password_over_72_bytes_when_update_user_profile()
+      throws Exception {
+    Map<String, Object> param = prepareUpdateParam("newemail@example.com", "", "newusernamee");
+    ((Map<String, Object>) param.get("user")).put("password", "a".repeat(73));
+
+    when(userQueryService.findById(eq(user.getId()))).thenReturn(Optional.of(userData));
+
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(param)
+        .when()
+        .put("/user")
+        .then()
+        .statusCode(422)
+        .body("errors.password[0]", equalTo("is too long (maximum is 72 bytes)"));
   }
 
   private HashMap<String, Object> prepareUpdateParam(
