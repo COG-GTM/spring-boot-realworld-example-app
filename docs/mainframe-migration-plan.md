@@ -481,7 +481,8 @@ Run after the bulk load and continuously while CDC is active:
   (Java answers, mainframe optionally shadowed), `JAVA_ONLY`.
 - **Rolling back an update transaction** from `JAVA` to `MAINFRAME` is a drain, not a
   flag flip: (1) stop accepting updates for the domain (brief write freeze, reads
-  continue), (2) wait for in-flight Java requests to finish, (3) wait until reverse-CDC
+  continue) and hold the domain's Spring Batch jobs in the scheduler, (2) wait for
+  in-flight Java requests and running jobs to finish, (3) wait until reverse-CDC
   lag is zero and the applied position covers the last Java commit, (4) flip routing and
   lift the freeze. Rehearse this procedure and time the freeze before Phase 4.
 
