@@ -547,7 +547,9 @@ programs across domains are migrated last or behind a single owning service.
   caller but sent to a comparator.
 - Shadowed **update** transactions must not double-write: shadow updates run against an
   isolated copy, or the shadow path executes the command service in a transaction that
-  is always rolled back after computing the result.
+  is always rolled back after computing the result. Side effects that leave the
+  transaction (`@Async` `START TRANSID` replacements, messages, files) go through an
+  outbox table written in that transaction, so the rollback discards them too.
 - The comparator normalises both responses into the same canonical JSON (field names
   from the `*Data` DTO, trimmed strings, `BigDecimal` with fixed scale, timestamps
   excluded or truncated) and records `match`/`mismatch` with the differing field paths.
