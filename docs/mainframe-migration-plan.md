@@ -639,7 +639,8 @@ call) and, on restart, reposition the input to the last checkpoint.
   `ExitStatus`) → RC 4, `RC8` and `RC12` (custom `ExitStatus`es for a program that ends
   normally with that code) → RC 8 and RC 12, `FAILED` (uncaught exception, the abend equivalent) → RC 16 or
   the site's abend convention. Expose it via
-  an `ExitCodeGenerator` so the scheduler sees the same RC it saw from JES.
+  an `ExitCodeGenerator` that returns the highest RC across all step executions (like
+  JES MAXCC), not only the final step's, so the scheduler sees the same RC it saw from JES.
 - Translate `COND=(4,LT)` and `IF/THEN/ELSE` into explicit flow transitions; write a unit
   test per transition (§6.3).
 
