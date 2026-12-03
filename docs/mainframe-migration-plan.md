@@ -176,7 +176,7 @@ input object, a command service for updates and a query service for reads.
 | `ENQ`/`DEQ` on a resource name | `SELECT ... FOR UPDATE` or a version-column check in the mapper SQL | — |
 | `LINK` to a subprogram | Method call on an `application` or `core` service | `ArticleCommandService` using `ArticleRepository` |
 | `START TRANSID` (async) | Spring `@Async`, a message queue, or a Spring Batch job launch | — |
-| TS queue (scratchpad) | Within one task: a local object. Across a pseudo-conversation: a server-side store (table or cache with TTL) keyed by a conversation ID the client sends back, since the app is stateless (no `HttpSession`); never in-memory shared state | — |
+| TS queue (scratchpad) | Within one task: a local object. Across a pseudo-conversation: a server-side store (table or cache with TTL) keyed by a conversation ID the client sends back, storing the owning user's ID and rejecting any other caller, since the app is stateless (no `HttpSession`); never in-memory shared state | — |
 | TD queue (to batch/printer) | Outbox table read by a batch job, or a message topic | — |
 | `ASKTIME`/`FORMATTIME` | Joda `DateTime` (already used) or `java.time` | `infrastructure/mybatis/DateTimeHandler` |
 | Distributed callers (ECI/IPIC, CICS web services) | Same REST endpoint; versioned path or header | — |
