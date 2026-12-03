@@ -557,10 +557,10 @@ programs across domains are migrated last or behind a single owning service.
 | Job abends in STEP030; operator resubmits with `RESTART=STEP030` | Re-launch the same job with the **same identifying parameters**; Spring Batch finds the failed `JobExecution` in the `JobRepository` and resumes at the failed step |
 | Completed steps are skipped on restart | Default behaviour (`allowStartIfComplete=false`) |
 | Some steps must always rerun (e.g. re-sort a work file, re-initialise a control record) | `allowStartIfComplete(true)` on those steps |
-| Operator restarts from an earlier step (`RESTART=STEP010`) | Abandon the failed execution (`JobOperator.abandon`) and start a new instance, or provide a documented "restart-from" parameter that the job flow honours |
+| Operator restarts from an earlier step (`RESTART=STEP010`) | Abandoning the failed execution (`JobOperator.abandon`) and starting a new instance does **not** undo chunks already committed by later steps, so it can post records twice. Allowed only when every step from the restart point is idempotent (e.g. a processed-key ledger checked by the writer) or a documented backout step reverses the committed effects first; this mirrors the mainframe practice of restoring datasets/image copies before an earlier-step restart |
 | Job must not run twice for the same date | `JobInstanceAlreadyCompleteException` — Spring Batch refuses to rerun a completed instance |
 | Limit on restarts | `startLimit(n)` on steps |
-| `COND=EVEN` / `COND=ONLY` cleanup steps | Flow transitions `.on("*")` to a cleanup step, or a `JobExecutionListener.afterJob` |
+| `COND=EVEN` / `COND=ONLY` cleanup steps | `COND=EVEN` (always): flow transition `.on("*")` or `JobExecutionListener.afterJob`. `COND=ONLY` (only after a failure): `.on("FAILED")` to the cleanup step, or `afterJob` that checks `jobExecution.getStatus() == BatchStatus.FAILED` first |
 
 The `BATCH_*` metadata tables (created by Flyway, §2.2) are the equivalent of the
 scheduler's job history plus the restart information operators used to read from JES
@@ -597,8 +597,8 @@ call) and, on restart, reposition the input to the last checkpoint.
 | JCL | Target |
 |---|---|
 | `DSN=PROD.DLYTRAN(0)` input | Resolve "current generation" to a concrete file (by business date) when the job is launched; store the resolved path as a job parameter so restarts read the same file |
-| `DSN=PROD.POSTED(+1)` output | Write to `<output>/posted/<businessDate>/<jobExecutionId>.tmp`; rename to final name on step completion (`StepExecutionListener.afterStep`) |
-| `DISP=(NEW,CATLG,DELETE)` | Delete or quarantine the temp file on step failure |
+| `DSN=PROD.POSTED(+1)` output | Write to `<output>/posted/<businessDate>/<jobInstanceId>.tmp` (keyed by job instance, not execution, so a restart reopens the same file); rename to final name on step completion (`StepExecutionListener.afterStep`) |
+| `DISP=(NEW,CATLG,DELETE)` | Keep the temp file on step failure so `FlatFileItemWriter` can truncate to the last committed offset on restart; delete it only when the instance is abandoned or the output is rebuilt from the start |
 | GDG `LIMIT(n)` | Retention policy on the object store/filesystem |
 | Temporary `&&TEMP` datasets | Step-scoped temp files cleaned up by a listener |
 | `DISP=OLD` (exclusive) | Job-level lock (§5.7) |
@@ -618,9 +618,14 @@ Two supported options; choose per estate:
 1. **Keep the enterprise scheduler (recommended during migration).** Control-M/CA-7/TWS
    already holds calendars, dependencies and operations run books. Add agents on the
    target platform that run
-   `java -jar app.jar --spring.batch.job.names=dailyPosting businessDate=2026-12-01`
-   (or call an internal `io.spring.batch.JobLaunchApi` endpoint) and read the process exit
-   code. Mixed mainframe/Java dependency chains work unchanged during Phase 4.
+   `java -jar app.jar --spring.profiles.active=batch --spring.batch.job.names=dailyPosting businessDate=2026-12-01`
+   and read the process exit code. The `batch` profile sets
+   `spring.main.web-application-type=none`, and `RealWorldApplication.main` must call
+   `System.exit(SpringApplication.exit(context))` in batch mode; otherwise the embedded
+   web server keeps the process alive and the `ExitCodeGenerator` code never reaches the
+   scheduler. (Alternatively call an internal `io.spring.batch.JobLaunchApi` endpoint and
+   poll the execution status.) Mixed mainframe/Java dependency chains work unchanged
+   during migration.
 2. **In-application scheduling** for simple, self-contained schedules: Spring
    `@Scheduled` with cron expressions plus a distributed lock (ShedLock with a JDBC lock
    table created by Flyway) so only one instance launches a job; dependencies expressed
@@ -762,7 +767,7 @@ Illustrative only; names are hypothetical and show how one slice lands in this r
 | `ACCT_AUDIT` | Table `account_audit`; inserted in the same `@Transactional` method as the account update |
 | `ACIQ` | `GET /accounts/{accountNumber}` in `api/AccountsApi` → `application/AccountQueryService` → `infrastructure/mybatis/readservice/AccountReadService` → `application/data/AccountData` |
 | `ACUP` | `PUT /accounts/{accountNumber}` → `application/account/AccountCommandService.updateAccount(Account, UpdateAccountParam)`; `READ UPDATE`/`REWRITE` → optimistic version check in `AccountMapper.update`; `RESP(NOTFND)` → `ResourceNotFoundException` |
-| `DLYPOST` | `io.spring.batch.dailyposting.DailyPostingJobConfig`: step `sortTransactions` (reader `ORDER BY account_number` once input is in a staging table, otherwise a sort tasklet), step `postTransactions` (`chunk(5000)`, copybook reader from `infrastructure/mainframe`, `PostTransactionProcessor` calling `Account.post(...)` in `core`), step `controlTotals` (tasklet) reached only when `postTransactions` exits `COMPLETED` |
+| `DLYPOST` | `io.spring.batch.dailyposting.DailyPostingJobConfig`: step `sortTransactions` (reader `ORDER BY account_number` once input is in a staging table, otherwise a sort tasklet), step `postTransactions` (`chunk(5000)`, copybook reader from `infrastructure/mainframe`, `PostTransactionProcessor` calling `Account.post(...)` in `core`), step `controlTotals` (tasklet) reached when `postTransactions` exits `COMPLETED` or `COMPLETED_WITH_WARNINGS` (RC ≤ 4, matching `COND=(4,LT)`) |
 | Restart from `STEP020` | Relaunch with same `businessDate`; resumes `postTransactions` at the last committed chunk; running totals restored from `ExecutionContext` |
 
 **Cutover for this domain:** bulk load `ACCTMST`/`ACCT_AUDIT` → CDC → `ACIQ` shadow →
