@@ -504,7 +504,7 @@ Run after the bulk load and continuously while CDC is active:
   flag flip: (1) stop accepting updates for the domain (brief write freeze, reads
   continue) and hold the domain's Spring Batch jobs in the scheduler, (2) wait for
   in-flight Java requests and running jobs to finish, and settle every `FAILED` or
-  `STOPPED` instance (an execution left `STARTED` by a killed process is first marked
+  `STOPPED` instance (an execution left `STARTING`, `STARTED` or `STOPPING` by a killed process is first marked
   `FAILED` in the `JobRepository`, as before any restart of it): restart it to `COMPLETED`, or, if the failure persists, run the job's
   documented backout step (§5.3), which reverses its committed chunks and deletes any
   output it already published, (3) wait until reverse-CDC
@@ -643,7 +643,7 @@ call) and, on restart, reposition the input to the last checkpoint.
 | JCL | Target |
 |---|---|
 | `DSN=PROD.DLYTRAN(0)` input | Resolve "current generation" to a concrete file (by business date) when the job is launched; store the resolved path as a job parameter. On restart the launcher reuses the path from the failed `JobExecution`'s parameters instead of resolving `(0)` again, so a restart reads the same file even if a new generation has arrived |
-| `DSN=PROD.POSTED(+1)` output | Write to `<output>/posted/<businessDate>/<jobInstanceId>.tmp` (keyed by job instance, not execution, so a restart reopens the same file); rename to the final name in a separate `publish` tasklet step after the write step (not in `afterStep`, where Spring Batch logs exceptions without failing the step), so a failed rename fails the job. `publish` is idempotent: if the final file already exists and the `.tmp` file does not (a crash after the rename), it succeeds. A crash leaves the execution `STARTED`, and Spring Batch refuses to restart it until the operator (or the scheduler agent, after confirming the process is gone) sets that execution and its step to `FAILED` in the `JobRepository` |
+| `DSN=PROD.POSTED(+1)` output | Write to `<output>/posted/<businessDate>/<jobInstanceId>.tmp` (keyed by job instance, not execution, so a restart reopens the same file); rename to the final name in a separate `publish` tasklet step after the write step (not in `afterStep`, where Spring Batch logs exceptions without failing the step), so a failed rename fails the job. `publish` is idempotent: if the final file already exists and the `.tmp` file does not (a crash after the rename), it succeeds. A crash leaves the execution `STARTING`, `STARTED` or `STOPPING`, and Spring Batch refuses to restart it until the operator (or the scheduler agent, after confirming the process is gone) sets that execution and its step to `FAILED` in the `JobRepository` |
 | `DISP=(NEW,CATLG,DELETE)` | Keep the temp file on step failure so `FlatFileItemWriter` can truncate to the last committed offset on restart; delete it only when the instance is abandoned or the output is rebuilt from the start |
 | GDG `LIMIT(n)` | Retention policy on the object store/filesystem |
 | Temporary `&&TEMP` datasets | Job-scoped temp files (keyed by job instance) passed between steps and deleted by a `JobExecutionListener` when the job completes; kept on failure for restart |
