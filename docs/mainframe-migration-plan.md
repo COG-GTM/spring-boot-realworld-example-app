@@ -512,7 +512,7 @@ Run after the bulk load and continuously while CDC is active:
   CDC (mainframe → target) from the source position reached after reverse-CDC caught up,
   filtering out changes made by the reverse-CDC apply user so they do not loop back to
   Java, and route the domain's inquiries to `MAINFRAME` (lag-tolerant ones may return to Java once lag
-  is back within SLA; read-after-write ones such as `ACIQ` stay until the next write cutover), (5) flip update routing, release the domain's held JCL writers on the mainframe (keeping
+  is back within SLA; read-after-write ones such as `ACIQ` stay until the next write cutover), (5) flip update routing (for every domain that shares an unsplit JCL writer with this one, since Phase 4 cut them over together, so they roll back together), release the domain's held JCL writers on the mainframe (keeping
   their Spring Batch replacements disabled), first cancelling runs whose job instance (business date
   plus cycle number, §5.2) the Spring Batch job already completed (`COMPLETED` in
   `BATCH_JOB_EXECUTION`),
