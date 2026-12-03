@@ -45,6 +45,24 @@ public class GraphQLHttpEndpointTest {
   }
 
   @Test
+  public void should_return_error_for_password_over_72_bytes() throws Exception {
+    mockMvc
+        .perform(
+            post("/graphql")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"query\": \"mutation { createUser(input: {email: \\\"long@example.com\\\","
+                        + " username: \\\"longpassword\\\", password: \\\""
+                        + "\u00e9".repeat(37)
+                        + "\\\"}) { ... on Error { errors { key value } } } }\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.createUser.errors[0].key").value("password"))
+        .andExpect(
+            jsonPath("$.data.createUser.errors[0].value[0]")
+                .value("is too long (maximum is 72 bytes)"));
+  }
+
+  @Test
   public void should_accept_raw_graphql_query() throws Exception {
     mockMvc
         .perform(
