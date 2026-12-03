@@ -620,7 +620,7 @@ call) and, on restart, reposition the input to the last checkpoint.
 | `DISP=(NEW,CATLG,DELETE)` | Keep the temp file on step failure so `FlatFileItemWriter` can truncate to the last committed offset on restart; delete it only when the instance is abandoned or the output is rebuilt from the start |
 | GDG `LIMIT(n)` | Retention policy on the object store/filesystem |
 | Temporary `&&TEMP` datasets | Job-scoped temp files (keyed by job instance) passed between steps and deleted by a `JobExecutionListener` when the job completes; kept on failure for restart |
-| `DISP=OLD` (exclusive) | Job-level lock (§5.7) |
+| `DISP=OLD` (exclusive) | Lock keyed by dataset/resource name (e.g. a row in a Flyway-created lock table), acquired by every job that opens that resource, not only by the job's own launcher lock (§5.7), mirroring scheduler resource conditions |
 
 ### 5.6 Return codes and conditional execution
 
