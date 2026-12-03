@@ -27,4 +27,17 @@ public class GraphQLHttpEndpointTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.__typename").value("Query"));
   }
+
+  @Test
+  public void should_return_unauthenticated_error_for_invalid_login() throws Exception {
+    mockMvc
+        .perform(
+            post("/graphql")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"query\": \"mutation { login(email: \\\"nobody@example.com\\\", password:"
+                        + " \\\"wrong\\\") { user { email } } }\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.errors[0].extensions.errorType").value("UNAUTHENTICATED"));
+  }
 }
