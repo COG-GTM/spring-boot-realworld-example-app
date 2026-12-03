@@ -438,7 +438,8 @@ Apply side (target), in `io.spring.infrastructure.cdc`:
 - **Deletes:** keep a key-position table `<table>_src_position` (primary key,
   `src_log_position`, `deleted`). Every apply (snapshot row, CDC upsert or delete) first
   runs a guarded upsert on it (`INSERT ... ON CONFLICT (pk) DO UPDATE ... WHERE
-  excluded.src_log_position > src_log_position`, or `MERGE`) and changes the data row
+  excluded.src_log_position > src_log_position` on PostgreSQL; on Db2, `MERGE` retried
+  on SQLCODE -803, since two concurrent `MERGE`s can both try to insert) and changes the data row
   only if that statement affected a row, in the same transaction. The primary-key
   conflict serialises concurrent writers for a key even when no data row exists, so
   neither a replayed older upsert nor a snapshot row racing a delete can resurrect it.
