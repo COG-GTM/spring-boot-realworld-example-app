@@ -40,4 +40,20 @@ public class GraphQLHttpEndpointTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.errors[0].extensions.errorType").value("UNAUTHENTICATED"));
   }
+
+  @Test
+  public void should_deserialize_variables_and_operation_name() throws Exception {
+    String body =
+        "{\"operationName\": \"Register\","
+            + " \"query\": \"mutation Register($input: CreateUserInput) { createUser(input:"
+            + " $input) { __typename ... on Error { message errors { key value } } } }\","
+            + " \"variables\": {\"input\": {\"email\": \"not-an-email\", \"username\":"
+            + " \"\", \"password\": \"secret\"}}}";
+    mockMvc
+        .perform(post("/graphql").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.errors").doesNotExist())
+        .andExpect(jsonPath("$.data.createUser.__typename").value("Error"))
+        .andExpect(jsonPath("$.data.createUser.message").value("BAD_REQUEST"));
+  }
 }
