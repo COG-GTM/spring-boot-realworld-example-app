@@ -434,12 +434,16 @@ Apply side (target), in `io.spring.infrastructure.cdc`:
   ordered apply stream for that table group (or the CDC tool's transactional apply, which
   preserves commit order), each UOW committed as one target transaction. Spreading UOWs
   across partitions would let a later UOW commit before an earlier one. Reconciliation compares only up to a fully applied log position.
-- **Deletes:** delete the row and, in the same transaction, record a tombstone (primary
-  key + `src_log_position`) in a separate `<table>_tombstone` table. The guarded upsert
-  also skips an event older than the key's tombstone, so a replayed older upsert cannot
-  resurrect the row. Keeping tombstones out of the main table means reads need no
-  filter and a deleted row's unique values (e.g. an email) can be reused by a new key.
-  Purge tombstones only after the bulk load has completed (no snapshot restart pending) and
+- **Deletes:** keep a key-position table `<table>_src_position` (primary key,
+  `src_log_position`, `deleted`). Every apply (snapshot row, CDC upsert or delete) first
+  runs a guarded upsert on it (`INSERT ... ON CONFLICT (pk) DO UPDATE ... WHERE
+  excluded.src_log_position > src_log_position`, or `MERGE`) and changes the data row
+  only if that statement affected a row, in the same transaction. The primary-key
+  conflict serialises concurrent writers for a key even when no data row exists, so
+  neither a replayed older upsert nor a snapshot row racing a delete can resurrect it.
+  Deleted keys are removed from the main table, so reads need no filter and a deleted
+  row's unique values (e.g. an email) can be reused by a new key. Purge `deleted`
+  position rows only after the bulk load has completed (no snapshot restart pending) and
   they are older than the maximum replay window.
 - **Monitoring:** expose lag (source commit time vs apply time) and apply error counts
   as metrics; alert on lag above the agreed threshold (e.g. 60 s for online-facing data).
