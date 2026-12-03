@@ -76,6 +76,7 @@ public class GraphQLHttpConfig {
                       : request.body(String.class);
               if (raw == null || raw.isEmpty()) {
                 return ServerResponse.badRequest()
+                    .contentType(MediaType.APPLICATION_JSON)
                     .body("Invalid GraphQL request - no request body was provided");
               }
               if (contentType != null && APPLICATION_GRAPHQL.includes(contentType)) {
@@ -86,10 +87,12 @@ public class GraphQLHttpConfig {
                   node = graphQlObjectMapper.readTree(raw);
                 } catch (JsonProcessingException e) {
                   return ServerResponse.badRequest()
+                    .contentType(MediaType.APPLICATION_JSON)
                       .body("Invalid query - " + e.getMessage() + ".");
                 }
                 if (!node.isObject()) {
                   return ServerResponse.badRequest()
+                    .contentType(MediaType.APPLICATION_JSON)
                       .body("Invalid query - No content to map to input.");
                 }
                 body = graphQlObjectMapper.convertValue(node, REQUEST_BODY_TYPE);
@@ -97,6 +100,7 @@ public class GraphQLHttpConfig {
               if (body.get("operationName") != null
                   && !(body.get("operationName") instanceof String)) {
                 return ServerResponse.badRequest()
+                    .contentType(MediaType.APPLICATION_JSON)
                     .body("Invalid GraphQL request - operationName must be a String");
               }
               if (!(body.get("query") instanceof String query) || query.isBlank()) {

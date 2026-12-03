@@ -234,4 +234,12 @@ public class GraphQLHttpEndpointTest {
                 .content("{\"query\": \"{ __typename }\"}"))
         .andExpect(status().isNotAcceptable());
   }
+
+  @Test
+  public void should_label_request_errors_as_json() throws Exception {
+    mockMvc
+        .perform(post("/graphql").contentType(MediaType.APPLICATION_JSON).content("{"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON));
+  }
 }
