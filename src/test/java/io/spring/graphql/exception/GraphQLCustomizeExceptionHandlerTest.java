@@ -75,6 +75,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
 
     assertThat(result.getErrors()).hasSize(1);
     assertThat(result.getErrors().get(0).getPath()).containsExactly("login");
+    assertThat(result.getErrors().get(0).getExtensions()).containsEntry("errorType", "INTERNAL");
   }
 
   private DataFetcherExceptionHandlerParameters parameters(Throwable exception) {
