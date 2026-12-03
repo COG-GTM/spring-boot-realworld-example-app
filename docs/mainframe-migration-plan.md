@@ -508,7 +508,8 @@ Run after the bulk load and continuously while CDC is active:
   their Spring Batch replacements disabled), first cancelling runs whose job instance (business date
   plus cycle number, §5.2) the Spring Batch job already completed (`COMPLETED` in
   `BATCH_JOB_EXECUTION`),
-  whose postings reverse CDC has already copied back, and lift the freeze. Rehearse this procedure and time the freeze before Phase 4.
+  whose postings reverse CDC has already copied back; if such a run's output generation
+  was not yet catalogued on the mainframe, transfer it before releasing its readers, and lift the freeze. Rehearse this procedure and time the freeze before Phase 4.
 
 ### 4.3 Phases
 
