@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -44,6 +45,28 @@ public class GraphQLHttpEndpointTest {
                         + " \\\"wrong\\\") { user { email } } }\"}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.errors[0].extensions.errorType").value("UNAUTHENTICATED"));
+  }
+
+  @Test
+  public void should_deserialize_variables_and_operation_name() throws Exception {
+    String username = "user" + UUID.randomUUID().toString().replace("-", "");
+    String body =
+        "{\"operationName\": \"Register\","
+            + " \"query\": \"query Other { __typename } mutation Register($input:"
+            + " CreateUserInput) { createUser(input: $input) { __typename ... on Error { message"
+            + " errors { key value } } } }\","
+            + " \"variables\": {\"input\": {\"email\": \"not-an-email\", \"username\": \""
+            + username
+            + "\", \"password\": \"secret\"}}}";
+    mockMvc
+        .perform(post("/graphql").contentType(MediaType.APPLICATION_JSON).content(body))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.errors").doesNotExist())
+        .andExpect(jsonPath("$.data.createUser.__typename").value("Error"))
+        .andExpect(jsonPath("$.data.createUser.message").value("BAD_REQUEST"))
+        .andExpect(jsonPath("$.data.createUser.errors.length()").value(1))
+        .andExpect(jsonPath("$.data.createUser.errors[0].key").value("email"))
+        .andExpect(jsonPath("$.data.createUser.errors[0].value[0]").value("should be an email"));
   }
 
   @Test
