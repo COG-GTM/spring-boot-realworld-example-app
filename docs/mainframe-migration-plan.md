@@ -425,10 +425,12 @@ Apply side (target), in `io.spring.infrastructure.cdc`:
   its audit/transaction rows), apply per source unit of work instead: route all events
   of a UOW to one partition (or use the CDC tool's transactional apply) and commit them
   in one target transaction. Reconciliation compares only up to a fully applied log position.
-- **Deletes:** apply as tombstones (row kept with a `deleted` flag and its
-  `src_log_position`), so a replayed older upsert cannot resurrect the row. Every read
-  query (`readservice` mappers, repository `findBy...`) filters `deleted = false`. Purge
-  tombstones only after the bulk load has completed (no snapshot restart pending) and
+- **Deletes:** delete the row and, in the same transaction, record a tombstone (primary
+  key + `src_log_position`) in a separate `<table>_tombstone` table. The guarded upsert
+  also skips an event older than the key's tombstone, so a replayed older upsert cannot
+  resurrect the row. Keeping tombstones out of the main table means reads need no
+  filter and a deleted row's unique values (e.g. an email) can be reused by a new key.
+  Purge tombstones only after the bulk load has completed (no snapshot restart pending) and
   they are older than the maximum replay window.
 - **Monitoring:** expose lag (source commit time vs apply time) and apply error counts
   as metrics; alert on lag above the agreed threshold (e.g. 60 s for online-facing data).
