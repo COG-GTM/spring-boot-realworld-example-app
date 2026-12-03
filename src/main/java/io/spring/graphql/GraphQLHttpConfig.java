@@ -87,12 +87,12 @@ public class GraphQLHttpConfig {
                   node = graphQlObjectMapper.readTree(raw);
                 } catch (JsonProcessingException e) {
                   return ServerResponse.badRequest()
-                    .contentType(MediaType.APPLICATION_JSON)
+                      .contentType(MediaType.APPLICATION_JSON)
                       .body("Invalid query - " + e.getMessage() + ".");
                 }
                 if (!node.isObject()) {
                   return ServerResponse.badRequest()
-                    .contentType(MediaType.APPLICATION_JSON)
+                      .contentType(MediaType.APPLICATION_JSON)
                       .body("Invalid query - No content to map to input.");
                 }
                 body = graphQlObjectMapper.convertValue(node, REQUEST_BODY_TYPE);
