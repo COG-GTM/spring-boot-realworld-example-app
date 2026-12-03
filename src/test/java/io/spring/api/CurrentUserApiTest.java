@@ -144,6 +144,25 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
         .body("errors.email[0]", equalTo("email already exist"));
   }
 
+  @Test
+  public void should_get_error_if_password_over_72_bytes_when_update_user_profile()
+      throws Exception {
+    Map<String, Object> param = prepareUpdateParam("newemail@example.com", "", "newusernamee");
+    ((Map<String, Object>) param.get("user")).put("password", "a".repeat(73));
+
+    when(userQueryService.findById(eq(user.getId()))).thenReturn(Optional.of(userData));
+
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(param)
+        .when()
+        .put("/user")
+        .then()
+        .statusCode(422)
+        .body("errors.password[0]", equalTo("is too long (maximum is 72 bytes)"));
+  }
+
   private HashMap<String, Object> prepareUpdateParam(
       final String newEmail, final String newBio, final String newUsername) {
     return new HashMap<String, Object>() {

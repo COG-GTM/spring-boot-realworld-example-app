@@ -84,7 +84,9 @@ class UpdateUserValidator implements ConstraintValidator<UpdateUserConstraint, U
             .findByUsername(inputUsername)
             .map(user -> user.equals(targetUser))
             .orElse(true);
-    if (isEmailValid && isUsernameValid) {
+    boolean isPasswordValid =
+        new PasswordLengthValidator().isValid(value.getParam().getPassword(), context);
+    if (isEmailValid && isUsernameValid && isPasswordValid) {
       return true;
     } else {
       context.disableDefaultConstraintViolation();
@@ -98,6 +100,12 @@ class UpdateUserValidator implements ConstraintValidator<UpdateUserConstraint, U
         context
             .buildConstraintViolationWithTemplate("username already exist")
             .addPropertyNode("username")
+            .addConstraintViolation();
+      }
+      if (!isPasswordValid) {
+        context
+            .buildConstraintViolationWithTemplate("is too long (maximum is 72 bytes)")
+            .addPropertyNode("password")
             .addConstraintViolation();
       }
       return false;
