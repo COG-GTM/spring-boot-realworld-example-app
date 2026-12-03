@@ -466,10 +466,19 @@ Run after the bulk load and continuously while CDC is active:
   CICS-exposed API (z/OS Connect or CICS web services) through the same gateway.
 - **CICS-to-Java calls during transition:** COBOL programs that `LINK` to a migrated
   function can call the Spring endpoint via CICS web support (`EXEC CICS WEB CONVERSE`) or
-  z/OS Connect API requester, so the function is implemented once.
+  z/OS Connect API requester, so the function is implemented once. This is only safe
+  for read-only callees or callees whose updates form their own unit of work: the HTTP
+  call does not join the caller's CICS UOW, so a later `SYNCPOINT ROLLBACK` or abend
+  leaves the Java commit in place. When the callee updates data inside the caller's
+  UOW, migrate caller and callee together or add an explicit compensating call.
 - Routing rules live in configuration with per-transaction flags:
   `MAINFRAME`, `SHADOW` (mainframe answers, Java called and compared), `JAVA`
   (Java answers, mainframe optionally shadowed), `JAVA_ONLY`.
+- **Rolling back an update transaction** from `JAVA` to `MAINFRAME` is a drain, not a
+  flag flip: (1) stop accepting updates for the domain (brief write freeze, reads
+  continue), (2) wait for in-flight Java requests to finish, (3) wait until reverse-CDC
+  lag is zero and the applied position covers the last Java commit, (4) flip routing and
+  lift the freeze. Rehearse this procedure and time the freeze before Phase 3.
 
 ### 4.3 Phases
 
@@ -478,9 +487,14 @@ Run after the bulk load and continuously while CDC is active:
 | **0. Foundation** | Platform gaps (§0), CI/CD, environments, codecs, CDC pipeline, observability, inventory complete | Mainframe | Gaps closed; CDC lag within SLA in a test environment; inventory signed off |
 | **1. Read replicas + shadow inquiries** | Bulk load + CDC mainframe→target for domain D; Java inquiry endpoints in `SHADOW` | Mainframe | Shadow mismatch rate below threshold (e.g. < 0.01 %) for N business days including a month-end |
 | **2. Inquiry cutover** | Inquiry routing flag → `JAVA` per transaction | Mainframe (writes) | p95 latency within SLA; zero unexplained mismatches; rollback rehearsed |
-| **3. Write cutover** | Update transactions → `JAVA`; reverse CDC target→mainframe on | **Java** for D | Reverse-CDC lag within SLA; mainframe batch for D still balances; rollback rehearsed |
-| **4. Batch cutover** | Spring Batch jobs for D run in parallel, then replace JCL jobs (§5) | Java | Output diffs clean for N cycles incl. month-end/quarter-end (§6.1) |
+| **3. Batch parallel run** | Spring Batch jobs for D run in parallel against a copy (§4.4, §5); production JCL still writes | Mainframe | Output diffs clean for N cycles incl. month-end/quarter-end (§6.1) |
+| **4. Write cutover** | Update transactions → `JAVA` **and** every JCL job that writes D's entities → Spring Batch, in the same cutover; reverse CDC target→mainframe on for remaining read-only mainframe consumers | **Java** for D | Reverse-CDC lag within SLA; mainframe read-only consumers of D still balance; rollback rehearsed |
 | **5. Decommission D** | Remove routing to CICS, stop CDC for D, archive datasets | Java | §7 criteria met |
+
+Online writes and mainframe batch writes to the same entities are cut over together
+because reverse CDC only flows Java → mainframe: a JCL job still posting to a migrated
+entity after Phase 4 would write to a copy whose changes never reach the system of
+record. JCL jobs that only *read* D can stay on the mainframe, fed by reverse CDC.
 
 Domains are sequenced by **low coupling and low risk first**: choose a domain with few
 inbound calls from other COBOL programs, limited batch dependencies, and good test data.
@@ -509,7 +523,7 @@ programs across domains are migrated last or behind a single owning service.
   input snapshot. The Java run writes to a parallel schema/output location.
 - Compare outputs per §6.1 and compare database state after the run (row counts, control
   totals, full-row diff for changed rows).
-- A domain cannot leave Phase 4 until parallel runs are clean for an agreed number of
+- A domain cannot leave Phase 3 until parallel runs are clean for an agreed number of
   consecutive cycles, including at least one month-end and any quarter/year-end jobs.
 
 ---
@@ -752,6 +766,6 @@ Illustrative only; names are hypothetical and show how one slice lands in this r
 | Restart from `STEP020` | Relaunch with same `businessDate`; resumes `postTransactions` at the last committed chunk; running totals restored from `ExecutionContext` |
 
 **Cutover for this domain:** bulk load `ACCTMST`/`ACCT_AUDIT` → CDC → `ACIQ` shadow →
-`ACIQ` on Java → `ACUP` on Java with reverse CDC to `ACCTMST` (so mainframe `DLYPOST`
-keeps working) → `DLYPOST` parallel run → Spring Batch `dailyPosting` replaces `DLYPOST`
-→ reverse CDC off → decommission per §7.1.
+`ACIQ` on Java → `DLYPOST` parallel run → `ACUP` on Java and Spring Batch `dailyPosting`
+replacing `DLYPOST` in the same cutover (both write `ACCTMST`), with reverse CDC to
+`ACCTMST` for any remaining mainframe readers → reverse CDC off → decommission per §7.1.
