@@ -1,5 +1,7 @@
 package io.spring.graphql;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
@@ -13,10 +15,8 @@ import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.graphql.server.WebGraphQlHandler;
 import org.springframework.graphql.server.WebGraphQlRequest;
-import org.springframework.graphql.server.webmvc.GraphQlHttpHandler;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.servlet.function.RequestPredicates;
 import org.springframework.web.servlet.function.RouterFunction;
@@ -26,26 +26,44 @@ import org.springframework.web.servlet.function.ServerResponse;
 @Configuration
 public class GraphQLHttpConfig {
 
-  @Bean
-  public GraphQlHttpHandler graphQlHttpHandler(
-      WebGraphQlHandler webGraphQlHandler, ObjectMapper objectMapper) {
-    ObjectMapper graphQlObjectMapper =
-        objectMapper.copy().disable(DeserializationFeature.UNWRAP_ROOT_VALUE);
-    return new GraphQlHttpHandler(
-        webGraphQlHandler, new MappingJackson2HttpMessageConverter(graphQlObjectMapper));
-  }
+  private static final TypeReference<Map<String, Object>> REQUEST_BODY_TYPE =
+      new TypeReference<>() {};
 
-  // Keeps the endpoints the DGS 4.x starter served: raw application/graphql bodies and
-  // /schema.json introspection.
+  private static final MediaType APPLICATION_GRAPHQL =
+      MediaType.parseMediaType("application/graphql");
+
+  // Serves /graphql the way the DGS 4.x controller did: JSON bodies under any content type
+  // (without the global UNWRAP_ROOT_VALUE setting), raw application/graphql bodies, multipart
+  // "operations", an "Invalid query" 400 for unparsable JSON, and /schema.json introspection.
   @Bean
   @Order(Ordered.HIGHEST_PRECEDENCE)
   public RouterFunction<ServerResponse> legacyDgsRouterFunction(
-      WebGraphQlHandler webGraphQlHandler, DgsQueryExecutor dgsQueryExecutor) {
+      WebGraphQlHandler webGraphQlHandler,
+      DgsQueryExecutor dgsQueryExecutor,
+      ObjectMapper objectMapper) {
+    ObjectMapper graphQlObjectMapper =
+        objectMapper.copy().disable(DeserializationFeature.UNWRAP_ROOT_VALUE);
     return RouterFunctions.route()
         .POST(
             "/graphql",
-            RequestPredicates.contentType(MediaType.parseMediaType("application/graphql")),
             request -> {
+              MediaType contentType = request.headers().contentType().orElse(null);
+              Map<String, Object> body;
+              try {
+                if (contentType != null && APPLICATION_GRAPHQL.includes(contentType)) {
+                  body = Map.of("query", request.body(String.class));
+                } else if (contentType != null
+                    && MediaType.MULTIPART_FORM_DATA.includes(contentType)) {
+                  body =
+                      graphQlObjectMapper.readValue(
+                          request.param("operations").orElse("null"), REQUEST_BODY_TYPE);
+                } else {
+                  body =
+                      graphQlObjectMapper.readValue(request.body(String.class), REQUEST_BODY_TYPE);
+                }
+              } catch (JsonProcessingException e) {
+                return ServerResponse.badRequest().body("Invalid query - " + e.getMessage() + ".");
+              }
               WebGraphQlRequest graphQlRequest =
                   new WebGraphQlRequest(
                       request.uri(),
@@ -53,7 +71,7 @@ public class GraphQLHttpConfig {
                       new LinkedMultiValueMap<>(),
                       request.remoteAddress().orElse(null),
                       request.attributes(),
-                      Map.<String, Object>of("query", request.body(String.class)),
+                      body,
                       UUID.randomUUID().toString(),
                       LocaleContextHolder.getLocale());
               return ServerResponse.async(

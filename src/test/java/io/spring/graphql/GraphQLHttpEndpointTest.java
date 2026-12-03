@@ -2,7 +2,9 @@ package io.spring.graphql;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -93,5 +95,43 @@ public class GraphQLHttpEndpointTest {
   @WithMockUser
   public void should_answer_head_schema_json() throws Exception {
     mockMvc.perform(head("/schema.json")).andExpect(status().isOk());
+  }
+
+  @Test
+  public void should_accept_json_body_sent_as_text_plain() throws Exception {
+    mockMvc
+        .perform(
+            post("/graphql")
+                .contentType(MediaType.TEXT_PLAIN)
+                .content("{\"query\": \"{ __typename }\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.__typename").value("Query"));
+  }
+
+  @Test
+  public void should_accept_json_body_without_content_type() throws Exception {
+    mockMvc
+        .perform(post("/graphql").content("{\"query\": \"{ __typename }\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.__typename").value("Query"));
+  }
+
+  @Test
+  public void should_accept_multipart_operations() throws Exception {
+    mockMvc
+        .perform(
+            multipart("/graphql")
+                .param("operations", "{\"query\": \"{ __typename }\"}")
+                .param("map", "{}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.__typename").value("Query"));
+  }
+
+  @Test
+  public void should_explain_malformed_json_body() throws Exception {
+    mockMvc
+        .perform(post("/graphql").contentType(MediaType.APPLICATION_JSON).content("{bad"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().string(org.hamcrest.Matchers.startsWith("Invalid query - ")));
   }
 }
