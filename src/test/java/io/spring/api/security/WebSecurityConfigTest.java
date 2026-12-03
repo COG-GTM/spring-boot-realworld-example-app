@@ -141,9 +141,6 @@ public class WebSecurityConfigTest {
   }
 
   @Test
-  @Disabled(
-      "Fails on PR #1338 head: TrailingSlashConfig strips the slash after Spring Security"
-          + " has already matched the raw path")
   public void should_require_authentication_for_feed_with_trailing_slash() {
     given().when().get("/articles/feed/").then().statusCode(401);
   }
