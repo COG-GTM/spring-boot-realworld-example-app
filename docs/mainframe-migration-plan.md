@@ -434,7 +434,8 @@ Apply side (target), in `io.spring.infrastructure.cdc`:
 - **Ordering and atomicity:** partitioning by primary key preserves per-row order but
   splits a multi-row source transaction across consumers, so readers can briefly see
   part of it. For tables that must stay mutually consistent (e.g. account balance and
-  its audit/transaction rows), apply whole source units of work in source commit order: one
+  its audit/transaction rows), and for any table with a unique secondary key (an insert
+  reusing a deleted row's email must not overtake that delete), apply whole source units of work in source commit order: one
   ordered apply stream for that table group (or the CDC tool's transactional apply, which
   preserves commit order), each UOW committed as one target transaction. Spreading UOWs
   across partitions would let a later UOW commit before an earlier one. Reconciliation compares only up to a fully applied log position.
