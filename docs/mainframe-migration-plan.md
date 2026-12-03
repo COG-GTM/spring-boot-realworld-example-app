@@ -350,7 +350,9 @@ Steps per data domain:
 2. Record a consistent log point `T0` (DB2 LRSN/RBA, or quiesce point for VSAM).
 3. Bulk unload as of `T0` in **binary** mode (never text-mode FTP, which corrupts packed
    decimal and binary fields) and convert (§3.2).
-4. Start CDC apply from `T0`; idempotent apply makes overlap with the bulk load safe.
+4. Start CDC apply from `T0`. Bulk-loaded rows are stamped with `src_log_position = T0`
+   and written with the same guarded upsert as CDC events (§3.3), so whichever of the
+   snapshot row or a newer change arrives last, the newest position wins.
 5. Reconcile (§3.4) until the domain is in steady sync, then proceed to §4 cutover.
 
 ### 3.2 EBCDIC-to-ASCII (UTF-8) conversion
@@ -412,10 +414,15 @@ Apply side (target), in `io.spring.infrastructure.cdc`:
   replicated data does not re-trigger business rules.
 - **Idempotency:** each target row stores `src_log_position`; an event is applied only if
   its position is newer. Replays and bulk-load overlap are then harmless.
-- **Ordering:** partition events by primary key so per-row order is preserved; commit
-  per source unit of work where the tool provides UOW boundaries.
-- **Deletes:** apply as hard deletes for mirrored tables; keep an audit table if
-  reconciliation needs them.
+- **Ordering and atomicity:** partitioning by primary key preserves per-row order but
+  splits a multi-row source transaction across consumers, so readers can briefly see
+  part of it. For tables that must stay mutually consistent (e.g. account balance and
+  its audit/transaction rows), apply per source unit of work instead: route all events
+  of a UOW to one partition (or use the CDC tool's transactional apply) and commit them
+  in one target transaction. Reconciliation compares only up to a fully applied log position.
+- **Deletes:** apply as tombstones (row kept with a `deleted` flag and its
+  `src_log_position`), so a replayed older upsert cannot resurrect the row; purge
+  tombstones only once they are older than the maximum replay window.
 - **Monitoring:** expose lag (source commit time vs apply time) and apply error counts
   as metrics; alert on lag above the agreed threshold (e.g. 60 s for online-facing data).
 - **Reverse CDC:** once write ownership of an entity moves to Java (§4 Phase 3), capture
