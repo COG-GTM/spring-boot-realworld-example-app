@@ -59,6 +59,18 @@ public class UsersApiTest {
   }
 
   @Test
+  public void should_return_empty_400_for_malformed_json() throws Exception {
+    given()
+        .contentType("application/json")
+        .body("{\"user\": ")
+        .when()
+        .post("/users")
+        .then()
+        .statusCode(400)
+        .body(equalTo(""));
+  }
+
+  @Test
   public void should_create_user_success() throws Exception {
     String email = "john@jacob.com";
     String username = "johnjacob";
