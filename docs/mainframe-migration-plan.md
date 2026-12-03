@@ -203,8 +203,11 @@ Guidance:
   get an HTTP status. Today only validation failures (422) carry the
   `{"errors": {...}}` body from `CustomizeExceptionHandler`; `ResourceNotFoundException`
   and `NoAuthorizationException` set the status only. If callers need the COMMAREA
-  return code or message, add `@ExceptionHandler` methods for those exceptions that
-  return the same envelope. Document the mapping per transaction in the API spec.
+  return code or message, add migration-specific exceptions (or a
+  `@RestControllerAdvice(basePackageClasses = AccountsApi.class)` scoped to migrated
+  controllers) that return the same envelope; do not change the global handling of
+  `ResourceNotFoundException`/`NoAuthorizationException`, which existing endpoints
+  (`ArticleApi`, `CommentsApi`, `ProfileApi`, ...) rely on for their current bodies. Document the mapping per transaction in the API spec.
 
 Example landing for a hypothetical account transaction set (see Appendix A):
 
