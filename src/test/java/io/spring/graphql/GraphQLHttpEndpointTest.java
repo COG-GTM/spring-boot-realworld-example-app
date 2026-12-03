@@ -210,8 +210,7 @@ public class GraphQLHttpEndpointTest {
     mockMvc
         .perform(multipart("/graphql").param("operations", "{\"query\": \"{ __typename }\"}"))
         .andExpect(status().isBadRequest())
-        .andExpect(
-            content().string("Invalid GraphQL request - no request body was provided"));
+        .andExpect(content().string("Invalid GraphQL request - no request body was provided"));
   }
 
   @Test
