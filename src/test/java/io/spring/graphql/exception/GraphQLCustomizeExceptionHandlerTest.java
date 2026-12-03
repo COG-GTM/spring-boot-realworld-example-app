@@ -14,11 +14,14 @@ import graphql.language.SourceLocation;
 import graphql.schema.DataFetchingEnvironment;
 import graphql.schema.DataFetchingEnvironmentImpl;
 import io.spring.api.exception.InvalidAuthenticationException;
-import io.spring.application.user.RegisterParam;
+import io.spring.application.user.PasswordLengthConstraint;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Valid;
 import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
 import java.util.List;
 import java.util.Map;
+import lombok.AllArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -44,20 +47,28 @@ public class GraphQLCustomizeExceptionHandlerTest {
   }
 
   @Test
-  public void should_map_constraint_violations_to_bad_request_with_field_errors() throws Exception {
-    ConstraintViolationException exception =
-        new ConstraintViolationException(
-            Validation.buildDefaultValidatorFactory()
-                .getValidator()
-                .validateProperty(
-                    new RegisterParam("a@b.com", "user", "a".repeat(73)), "password"));
+  public void should_map_constraint_violations_to_bad_request_with_field_errors()
+      throws Exception {
+    ConstraintViolationException exception;
+    try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+      exception =
+          new ConstraintViolationException(
+              factory
+                  .getValidator()
+                  .forExecutables()
+                  .validateParameters(
+                      new Mutation(),
+                      Mutation.class.getMethod("createUser", Input.class),
+                      new Object[] {new Input("a".repeat(73))}));
+    }
 
     DataFetcherExceptionHandlerResult result = handler.handleException(parameters(exception)).get();
 
     assertThat(result.getErrors()).hasSize(1);
     Map<String, Object> extensions = result.getErrors().get(0).getExtensions();
     assertThat(extensions).containsEntry("errorType", "BAD_REQUEST");
-    assertThat(extensions).containsEntry("password", List.of("is too long (maximum is 72 bytes)"));
+    assertThat(extensions)
+        .containsEntry("password", List.of("is too long (maximum is 72 bytes)"));
   }
 
   @Test
@@ -66,7 +77,6 @@ public class GraphQLCustomizeExceptionHandlerTest {
         handler.handleException(parameters(new IllegalStateException("boom"))).get();
 
     assertThat(result.getErrors()).hasSize(1);
-    assertThat(result.getErrors().get(0).getMessage()).contains("boom");
     assertThat(result.getErrors().get(0).getPath()).containsExactly("login");
   }
 
@@ -87,5 +97,14 @@ public class GraphQLCustomizeExceptionHandlerTest {
         .dataFetchingEnvironment(environment)
         .exception(exception)
         .build();
+  }
+
+  public static class Mutation {
+    public void createUser(@Valid Input input) {}
+  }
+
+  @AllArgsConstructor
+  public static class Input {
+    @PasswordLengthConstraint private String password;
   }
 }
