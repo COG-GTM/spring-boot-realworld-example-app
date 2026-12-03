@@ -497,7 +497,7 @@ Run after the bulk load and continuously while CDC is active:
 | **1. Read replicas + shadow inquiries** | Bulk load + CDC mainframe→target for domain D; Java inquiry endpoints in `SHADOW` | Mainframe | Shadow mismatch rate below threshold (e.g. < 0.01 %) for N business days including a month-end |
 | **2. Inquiry cutover** | Inquiry routing flag → `JAVA` per transaction | Mainframe (writes) | p95 latency within SLA; zero unexplained mismatches; rollback rehearsed |
 | **3. Batch parallel run** | Spring Batch jobs for D run in parallel against a copy (§4.4, §5); production JCL still writes | Mainframe | Output diffs clean for N cycles incl. month-end/quarter-end (§6.1) |
-| **4. Write cutover** | Update transactions → `JAVA` **and** every JCL job that writes D's entities → Spring Batch, in the same cutover; reverse CDC target→mainframe on for remaining read-only mainframe consumers | **Java** for D | Reverse-CDC lag within SLA; mainframe read-only consumers of D still balance; rollback rehearsed |
+| **4. Write cutover** | Update transactions → `JAVA` **and** every JCL job that writes D's entities → Spring Batch, in the same cutover, using the same drain in the other direction (freeze CICS updates, hold the JCL writers, wait until forward-CDC lag is zero and covers the last mainframe commit, then flip); reverse CDC target→mainframe on for remaining read-only mainframe consumers | **Java** for D | Reverse-CDC lag within SLA; mainframe read-only consumers of D still balance; rollback rehearsed |
 | **5. Decommission D** | Remove routing to CICS, stop CDC for D, archive datasets | Java | §7 criteria met |
 
 Online writes and mainframe batch writes to the same entities are cut over together
