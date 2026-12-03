@@ -511,8 +511,8 @@ Run after the bulk load and continuously while CDC is active:
   lag is zero and the applied position covers the last Java commit, (4) restart forward
   CDC (mainframe → target) from the source position reached after reverse-CDC caught up,
   filtering out changes made by the reverse-CDC apply user so they do not loop back to
-  Java, and route the domain's inquiries to `MAINFRAME` until its lag
-  is back within SLA, (5) flip update routing, release the domain's held JCL writers on the mainframe (keeping
+  Java, and route the domain's inquiries to `MAINFRAME` (lag-tolerant ones may return to Java once lag
+  is back within SLA; read-after-write ones such as `ACIQ` stay until the next write cutover), (5) flip update routing, release the domain's held JCL writers on the mainframe (keeping
   their Spring Batch replacements disabled), first cancelling runs whose job instance (business date
   plus cycle number, §5.2) the Spring Batch job already completed (`COMPLETED` in
   `BATCH_JOB_EXECUTION`),
@@ -827,6 +827,6 @@ Illustrative only; names are hypothetical and show how one slice lands in this r
 | Restart from `STEP020` | Relaunch with same `businessDate`; resumes `postTransactions` at the last committed chunk; running totals restored from `ExecutionContext` |
 
 **Cutover for this domain:** bulk load `ACCTMST`/`ACCT_AUDIT` → CDC → `ACIQ` shadow →
-`ACIQ` on Java → `DLYPOST` parallel run → `ACUP` on Java and Spring Batch `dailyPosting`
+`DLYPOST` parallel run → `ACIQ` and `ACUP` on Java (`ACIQ` reads right after `ACUP`, so it cannot move first; see Phase 2) and Spring Batch `dailyPosting`
 replacing `DLYPOST` in the same cutover (both write `ACCTMST`), with reverse CDC to
 `ACCTMST` and `ACCT_AUDIT` (each Java transaction applied on the mainframe as one UOW, in commit order, e.g. a CICS or RRS-coordinated unit spanning recoverable VSAM and Db2, so a rollback or a mainframe reader never sees an account change without its audit row; a reader that combines both reads them in one unit of work with read stability, as it must on the mainframe today) for any remaining mainframe readers → reverse CDC off → decommission per §7.1.
