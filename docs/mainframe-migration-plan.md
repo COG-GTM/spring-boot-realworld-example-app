@@ -168,7 +168,7 @@ input object, a command service for updates and a query service for reads.
 | Screen error message line | `422` with field errors from `CustomizeExceptionHandler` | `FieldErrorResource`, `ErrorResource` |
 | `RESP(NOTFND)` | `ResourceNotFoundException` → 404 (status only today, no body) | `api/exception/ResourceNotFoundException` |
 | `RESP(NOTAUTH)` / RACF denial | `NoAuthorizationException` → 403 (status only today, no body); role checks | `api/exception/NoAuthorizationException`, `core/service/AuthorizationService` |
-| `RESP(DUPREC)` / SQLCODE -803 | Validation constraint or mapped `DuplicateKeyException` → 422 | `DuplicatedEmailValidator` |
+| `RESP(DUPREC)` / SQLCODE -803 | Validation constraint for the friendly message **and** an `@ExceptionHandler(DuplicateKeyException.class)` in `CustomizeExceptionHandler` → 422, because two concurrent requests can both pass the validator before the unique constraint rejects one | `DuplicatedEmailValidator` (pre-check only) |
 | Sign-on / RACF user | JWT bearer token via `JwtTokenFilter`, rules in `WebSecurityConfig` | `api/security/*` |
 | Pseudo-conversational state in COMMAREA | Stateless requests; state passed by the client or persisted explicitly | Stateless security (no `HttpSession`) |
 | `STARTBR`/`READNEXT`/`READPREV` browse, PF7/PF8 paging | Cursor pagination | `CursorPageParameter`, `CursorPager`, `DateTimeCursor`; offset paging via `Page` |
