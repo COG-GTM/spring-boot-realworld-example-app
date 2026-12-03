@@ -213,4 +213,15 @@ public class GraphQLHttpEndpointTest {
         .andExpect(
             content().string("Invalid GraphQL request - no request body was provided"));
   }
+
+  @Test
+  public void should_return_406_for_non_json_accept() throws Exception {
+    mockMvc
+        .perform(
+            post("/graphql")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_XML)
+                .content("{\"query\": \"{ __typename }\"}"))
+        .andExpect(status().isNotAcceptable());
+  }
 }

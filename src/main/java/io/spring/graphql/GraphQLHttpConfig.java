@@ -18,6 +18,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.graphql.server.WebGraphQlHandler;
 import org.springframework.graphql.server.WebGraphQlRequest;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.servlet.function.RequestPredicates;
@@ -132,6 +133,13 @@ public class GraphQLHttpConfig {
                         dgsQueryExecutor
                             .execute(IntrospectionQuery.INTROSPECTION_QUERY)
                             .toSpecification()))
+        .filter(
+            (request, next) ->
+                request.headers().accept().isEmpty()
+                        || request.headers().accept().stream()
+                            .anyMatch(MediaType.APPLICATION_JSON::isCompatibleWith)
+                    ? next.handle(request)
+                    : ServerResponse.status(HttpStatus.NOT_ACCEPTABLE).build())
         .build();
   }
 }
