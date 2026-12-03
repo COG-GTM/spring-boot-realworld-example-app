@@ -223,4 +223,15 @@ public class GraphQLHttpEndpointTest {
                 .content("{\"query\": \"{ __typename }\"}"))
         .andExpect(status().isNotAcceptable());
   }
+
+  @Test
+  public void should_return_406_for_malformed_accept() throws Exception {
+    mockMvc
+        .perform(
+            post("/graphql")
+                .contentType(MediaType.APPLICATION_JSON)
+                .header("Accept", "foo")
+                .content("{\"query\": \"{ __typename }\"}"))
+        .andExpect(status().isNotAcceptable());
+  }
 }
