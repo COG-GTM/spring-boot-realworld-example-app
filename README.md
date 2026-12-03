@@ -36,15 +36,15 @@ And the code is organized as this:
 
 Integration with Spring Security and add other filter for jwt token process.
 
-The secret key is stored in `application.properties`.
+The secret key is stored in `application.properties` (`jwt.secret`). It must be at least 32 bytes; shorter keys make the app fail at startup.
 
 # Database
 
-It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database.
+It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database. With Flyway 10, also add the database's Flyway module (e.g. `org.flywaydb:flyway-database-postgresql`) next to its JDBC driver.
 
 # Getting started
 
-You'll need Java 11 installed.
+You'll need Java 21 installed.
 
     ./gradlew bootRun
 
