@@ -1,16 +1,20 @@
 package io.spring.api.security;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsStringIgnoringCase;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 
 import io.restassured.RestAssured;
+import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = "server.address=127.0.0.1")
 public class WebSecurityConfigTest {
 
   @LocalServerPort private int port;
@@ -22,12 +26,12 @@ public class WebSecurityConfigTest {
 
   @Test
   public void should_return_404_not_401_for_missing_public_resource() {
-    given().when().get("/articles/no-such-article-slug").then().statusCode(404);
+    given().when().get("/articles/" + UUID.randomUUID()).then().statusCode(404);
   }
 
   @Test
   public void should_return_404_not_401_for_missing_profile() {
-    given().when().get("/profiles/no-such-user-name").then().statusCode(404);
+    given().when().get("/profiles/" + UUID.randomUUID()).then().statusCode(404);
   }
 
   @Test
@@ -97,7 +101,9 @@ public class WebSecurityConfigTest {
         .options("/articles")
         .then()
         .statusCode(200)
-        .header("Access-Control-Allow-Origin", "*");
+        .header("Access-Control-Allow-Origin", "*")
+        .header("Access-Control-Allow-Headers", containsStringIgnoringCase("Authorization"))
+        .header("Access-Control-Allow-Headers", containsStringIgnoringCase("Content-Type"));
   }
 
   @Test
