@@ -606,7 +606,7 @@ call) and, on restart, reposition the input to the last checkpoint.
 | `DSN=PROD.POSTED(+1)` output | Write to `<output>/posted/<businessDate>/<jobInstanceId>.tmp` (keyed by job instance, not execution, so a restart reopens the same file); rename to final name on step completion (`StepExecutionListener.afterStep`) |
 | `DISP=(NEW,CATLG,DELETE)` | Keep the temp file on step failure so `FlatFileItemWriter` can truncate to the last committed offset on restart; delete it only when the instance is abandoned or the output is rebuilt from the start |
 | GDG `LIMIT(n)` | Retention policy on the object store/filesystem |
-| Temporary `&&TEMP` datasets | Step-scoped temp files cleaned up by a listener |
+| Temporary `&&TEMP` datasets | Job-scoped temp files (keyed by job instance) passed between steps and deleted by a `JobExecutionListener` when the job completes; kept on failure for restart |
 | `DISP=OLD` (exclusive) | Job-level lock (§5.7) |
 
 ### 5.6 Return codes and conditional execution
