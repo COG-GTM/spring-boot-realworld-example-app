@@ -426,8 +426,10 @@ Apply side (target), in `io.spring.infrastructure.cdc`:
   of a UOW to one partition (or use the CDC tool's transactional apply) and commit them
   in one target transaction. Reconciliation compares only up to a fully applied log position.
 - **Deletes:** apply as tombstones (row kept with a `deleted` flag and its
-  `src_log_position`), so a replayed older upsert cannot resurrect the row; purge
-  tombstones only once they are older than the maximum replay window.
+  `src_log_position`), so a replayed older upsert cannot resurrect the row. Every read
+  query (`readservice` mappers, repository `findBy...`) filters `deleted = false`. Purge
+  tombstones only after the bulk load has completed (no snapshot restart pending) and
+  they are older than the maximum replay window.
 - **Monitoring:** expose lag (source commit time vs apply time) and apply error counts
   as metrics; alert on lag above the agreed threshold (e.g. 60 s for online-facing data).
 - **Reverse CDC:** once write ownership of an entity moves to Java (§4 Phase 4), capture
