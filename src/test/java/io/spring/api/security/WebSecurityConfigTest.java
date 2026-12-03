@@ -18,7 +18,7 @@ import org.springframework.test.context.ActiveProfiles;
 
 @SpringBootTest(
     webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
-    properties = "server.address=127.0.0.1")
+    properties = {"server.address=127.0.0.1", "spring.datasource.hikari.maximum-pool-size=1"})
 @ActiveProfiles("test")
 public class WebSecurityConfigTest {
 
