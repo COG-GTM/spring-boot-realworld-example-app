@@ -412,7 +412,7 @@ accented letters differ too (Cp037 puts `É` before `A`).
 | Source | Capture options |
 |---|---|
 | DB2 for z/OS | IBM InfoSphere Data Replication (IIDR/CDC), Precisely Connect, Qlik Replicate (read DB2 log; requires `DATA CAPTURE CHANGES` on tables) |
-| VSAM under CICS | IIDR for VSAM / CICS VR log streams, Precisely Connect; or application-level capture (CICS program writes a change record) |
+| VSAM under CICS | IIDR for VSAM / CICS VR log streams, Precisely Connect; or application-level capture (CICS program writes a change record). Application-level capture misses batch updates, so a dataset that batch also writes (e.g. `ACCTMST` by `DLYPOST`) needs log-based capture that includes batch, or every batch writer must emit the same change records |
 | VSAM batch-only | No log: compare-based delta (unload + diff against previous unload) after each batch cycle |
 
 Apply side (target), in `io.spring.infrastructure.cdc`:
