@@ -240,7 +240,7 @@ src/main/java/io/spring/
 src/main/resources/
 ├── mapper/AccountMapper.xml             # ported EXEC SQL statements
 ├── mapper/AccountReadService.xml
-└── db/migration/V2__create_account_tables.sql
+└── db/migration/V3__create_account_tables.sql
 ```
 
 ### 2.2 Batch jobs to Spring Batch with a scheduler
@@ -284,7 +284,7 @@ src/main/java/io/spring/
         ├── CopybookRecordReader.java
         └── PackedDecimal.java
 src/main/resources/db/migration/
-└── V3__spring_batch_metadata.sql            # BATCH_JOB_INSTANCE, BATCH_STEP_EXECUTION, ...
+└── V2__spring_batch_metadata.sql            # BATCH_JOB_INSTANCE, ... (Phase 0; versions follow deploy order)
 ```
 
 Batch steps reuse the same `core` repositories and `application` services as the REST
@@ -798,7 +798,7 @@ Illustrative only; names are hypothetical and show how one slice lands in this r
 
 | Source | Target |
 |---|---|
-| `ACCTMST` + `ACCTREC` | Table `accounts` (`V2__create_account_tables.sql`), entity `core/account/Account`, `core/account/AccountRepository`, `infrastructure/repository/MyBatisAccountRepository`, `mapper/AccountMapper.xml` |
+| `ACCTMST` + `ACCTREC` | Table `accounts` (`V3__create_account_tables.sql`), entity `core/account/Account`, `core/account/AccountRepository`, `infrastructure/repository/MyBatisAccountRepository`, `mapper/AccountMapper.xml` |
 | `ACCT_AUDIT` | Table `account_audit`; inserted in the same `@Transactional` method as the account update |
 | `ACIQ` | `GET /accounts/{accountNumber}` in `api/AccountsApi` (the account number is sensitive: log, trace and tag metrics by the route template, not the raw URL, or use an opaque account ID in the path) → `application/AccountQueryService` → `infrastructure/mybatis/readservice/AccountReadService` → `application/data/AccountData` |
 | `ACUP` | `PUT /accounts/{accountNumber}` → `application/account/AccountCommandService.updateAccount(Account, UpdateAccountParam)`; `READ UPDATE`/`REWRITE` → optimistic version check in `AccountMapper.update`; `RESP(NOTFND)` → `ResourceNotFoundException` |
