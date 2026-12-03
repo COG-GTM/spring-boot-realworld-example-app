@@ -13,8 +13,9 @@ import graphql.language.Field;
 import graphql.schema.DataFetchingEnvironment;
 import io.spring.api.exception.InvalidAuthenticationException;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Valid;
 import jakarta.validation.Validation;
-import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import java.util.List;
@@ -39,6 +40,10 @@ public class GraphQLCustomizeExceptionHandlerTest {
       this.username = username;
       this.email = email;
     }
+  }
+
+  static class SampleService {
+    public void create(@Valid SampleInput input) {}
   }
 
   @BeforeEach
@@ -68,9 +73,19 @@ public class GraphQLCustomizeExceptionHandlerTest {
 
   @Test
   public void should_map_constraint_violations_to_field_errors() throws Exception {
-    Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
-    ConstraintViolationException exception =
-        new ConstraintViolationException(validator.validate(new SampleInput("", "not-an-email")));
+    ConstraintViolationException exception;
+    try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+      SampleService service = new SampleService();
+      exception =
+          new ConstraintViolationException(
+              factory
+                  .getValidator()
+                  .forExecutables()
+                  .validateParameters(
+                      service,
+                      SampleService.class.getDeclaredMethod("create", SampleInput.class),
+                      new Object[] {new SampleInput("", "not-an-email")}));
+    }
 
     CompletableFuture<DataFetcherExceptionHandlerResult> future =
         handler.handleException(parameters(exception));
