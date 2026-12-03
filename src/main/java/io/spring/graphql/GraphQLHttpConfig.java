@@ -3,9 +3,11 @@ package io.spring.graphql;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import graphql.introspection.IntrospectionQuery;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.annotation.Bean;
@@ -32,9 +34,22 @@ public class GraphQLHttpConfig {
   private static final MediaType APPLICATION_GRAPHQL =
       MediaType.parseMediaType("application/graphql");
 
-  // Serves /graphql the way the DGS 4.x controller did: JSON bodies under any content type
-  // (without the global UNWRAP_ROOT_VALUE setting), raw application/graphql bodies, multipart
-  // "operations", an "Invalid query" 400 for unparsable JSON, and /schema.json introspection.
+  private static final Map<String, Object> EMPTY_QUERY_RESPONSE =
+      Map.of(
+          "errors",
+          List.of(
+              Map.of(
+                  "message",
+                  "The query is null or empty.",
+                  "locations",
+                  List.of(),
+                  "extensions",
+                  Map.of("errorType", "BAD_REQUEST"))));
+
+  // Serves /graphql the way the DGS 4.x controller did: GET or POST, JSON bodies under any
+  // content type (without the global UNWRAP_ROOT_VALUE setting), raw application/graphql bodies,
+  // multipart "operations", its 400 texts for unparsable requests and its GraphQL error for an
+  // empty query, plus /schema.json introspection.
   @Bean
   @Order(Ordered.HIGHEST_PRECEDENCE)
   public RouterFunction<ServerResponse> legacyDgsRouterFunction(
@@ -44,25 +59,40 @@ public class GraphQLHttpConfig {
     ObjectMapper graphQlObjectMapper =
         objectMapper.copy().disable(DeserializationFeature.UNWRAP_ROOT_VALUE);
     return RouterFunctions.route()
-        .POST(
-            "/graphql",
+        .route(
+            RequestPredicates.path("/graphql")
+                .and(RequestPredicates.methods(HttpMethod.GET, HttpMethod.POST)),
             request -> {
               MediaType contentType = request.headers().contentType().orElse(null);
               Map<String, Object> body;
-              try {
-                if (contentType != null && APPLICATION_GRAPHQL.includes(contentType)) {
-                  body = Map.of("query", request.body(String.class));
-                } else if (contentType != null
-                    && MediaType.MULTIPART_FORM_DATA.includes(contentType)) {
-                  body =
-                      graphQlObjectMapper.readValue(
-                          request.param("operations").orElse("null"), REQUEST_BODY_TYPE);
-                } else {
-                  body =
-                      graphQlObjectMapper.readValue(request.body(String.class), REQUEST_BODY_TYPE);
+              if (contentType != null && APPLICATION_GRAPHQL.includes(contentType)) {
+                body = Map.of("query", request.body(String.class));
+              } else {
+                String json =
+                    contentType != null && MediaType.MULTIPART_FORM_DATA.includes(contentType)
+                        ? request.param("operations").orElse(null)
+                        : request.body(String.class);
+                if (json == null) {
+                  return ServerResponse.badRequest()
+                      .body("Invalid GraphQL request - no request body was provided");
                 }
-              } catch (JsonProcessingException e) {
-                return ServerResponse.badRequest().body("Invalid query - " + e.getMessage() + ".");
+                JsonNode node;
+                try {
+                  node = graphQlObjectMapper.readTree(json);
+                } catch (JsonProcessingException e) {
+                  return ServerResponse.badRequest()
+                      .body("Invalid query - " + e.getMessage() + ".");
+                }
+                if (!node.isObject()) {
+                  return ServerResponse.badRequest()
+                      .body("Invalid query - No content to map to input.");
+                }
+                body = graphQlObjectMapper.convertValue(node, REQUEST_BODY_TYPE);
+              }
+              if (!(body.get("query") instanceof String query) || query.isBlank()) {
+                return ServerResponse.ok()
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(EMPTY_QUERY_RESPONSE);
               }
               WebGraphQlRequest graphQlRequest =
                   new WebGraphQlRequest(
@@ -86,7 +116,7 @@ public class GraphQLHttpConfig {
             })
         .route(
             RequestPredicates.path("/schema.json")
-                .and(RequestPredicates.methods(HttpMethod.GET, HttpMethod.HEAD)),
+                .and(RequestPredicates.methods(HttpMethod.GET, HttpMethod.HEAD, HttpMethod.POST)),
             request ->
                 ServerResponse.ok()
                     .contentType(MediaType.APPLICATION_JSON)

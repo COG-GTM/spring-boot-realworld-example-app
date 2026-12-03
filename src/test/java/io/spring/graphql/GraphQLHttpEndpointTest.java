@@ -134,4 +134,51 @@ public class GraphQLHttpEndpointTest {
         .andExpect(status().isBadRequest())
         .andExpect(content().string(org.hamcrest.Matchers.startsWith("Invalid query - ")));
   }
+
+  @Test
+  public void should_return_graphql_error_for_empty_query() throws Exception {
+    mockMvc
+        .perform(post("/graphql").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.errors[0].message").value("The query is null or empty."));
+  }
+
+  @Test
+  public void should_reject_non_object_json_without_echoing_it() throws Exception {
+    mockMvc
+        .perform(
+            post("/graphql")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("\"{\\\"query\\\": \\\"secret\\\"}\""))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().string("Invalid query - No content to map to input."));
+  }
+
+  @Test
+  public void should_reject_multipart_without_operations() throws Exception {
+    mockMvc
+        .perform(multipart("/graphql").param("map", "{}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().string("Invalid GraphQL request - no request body was provided"));
+  }
+
+  @Test
+  public void should_accept_get_with_json_body() throws Exception {
+    mockMvc
+        .perform(
+            get("/graphql")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"query\": \"{ __typename }\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.__typename").value("Query"));
+  }
+
+  @Test
+  @WithMockUser
+  public void should_serve_schema_json_on_post() throws Exception {
+    mockMvc
+        .perform(post("/schema.json"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.__schema.queryType.name").value("Query"));
+  }
 }
