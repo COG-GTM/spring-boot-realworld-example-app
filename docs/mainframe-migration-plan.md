@@ -566,7 +566,7 @@ programs across domains are migrated last or behind a single owning service.
 | Operator restarts from an earlier step (`RESTART=STEP010`) | Abandoning the failed execution (`JobOperator.abandon`) and starting a new instance does **not** undo chunks already committed by later steps, so it can post records twice. Allowed only when every step from the restart point is idempotent (e.g. a processed-key ledger checked by the writer) or a documented backout step reverses the committed effects first; this mirrors the mainframe practice of restoring datasets/image copies before an earlier-step restart |
 | Job must not run twice for the same date | `JobInstanceAlreadyCompleteException` — Spring Batch refuses to rerun a completed instance |
 | Limit on restarts | `startLimit(n)` on steps |
-| `COND=EVEN` / `COND=ONLY` cleanup steps | `COND=EVEN` (always): flow transition `.on("*")` or `JobExecutionListener.afterJob`. `COND=ONLY` (only after a failure): `.on("FAILED")` to the cleanup step, or `afterJob` that checks `jobExecution.getStatus() == BatchStatus.FAILED` first |
+| `COND=EVEN` / `COND=ONLY` cleanup steps | `COND=EVEN` (always): flow transition `.on("*")` or `JobExecutionListener.afterJob`. `COND=ONLY` (only after an abend, not after a normal RC 8+ return): give normal high-RC returns their own exit status (e.g. `RC_ERROR`, §5.6), so `FAILED` means an uncaught exception, then route `.on("FAILED")` to the cleanup step, or use `afterJob` that checks for an abend exception in `jobExecution.getAllFailureExceptions()` |
 
 The `BATCH_*` metadata tables (created by Flyway, §2.2) are the equivalent of the
 scheduler's job history plus the restart information operators used to read from JES
@@ -611,8 +611,10 @@ call) and, on restart, reposition the input to the last checkpoint.
 
 ### 5.6 Return codes and conditional execution
 
-- Define a standard mapping: `COMPLETED` → RC 0, `COMPLETED WITH WARNINGS` (custom
-  `ExitStatus`) → RC 4, `FAILED` → RC 8/12/16 as per existing conventions. Expose it via
+- Define a standard mapping: `COMPLETED` → RC 0, `COMPLETED_WITH_WARNINGS` (custom
+  `ExitStatus`) → RC 4, `RC_ERROR` (custom `ExitStatus` for a program that ends normally
+  with RC 8/12) → RC 8/12, `FAILED` (uncaught exception, the abend equivalent) → RC 16 or
+  the site's abend convention. Expose it via
   an `ExitCodeGenerator` so the scheduler sees the same RC it saw from JES.
 - Translate `COND=(4,LT)` and `IF/THEN/ELSE` into explicit flow transitions; write a unit
   test per transition (§6.3).
