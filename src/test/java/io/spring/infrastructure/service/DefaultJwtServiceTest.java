@@ -56,11 +56,15 @@ public class DefaultJwtServiceTest {
 
   @Test
   public void should_reject_token_signed_with_another_key() {
+    JwtService service =
+        new DefaultJwtService(
+            "0123456789012345678901234567890123456789012345678901234567890123", 3600);
     JwtService otherService =
         new DefaultJwtService(
             "9876543210987654321098765432109876543210987654321098765432109876", 3600);
     String token = otherService.toToken(new User("email@email.com", "username", "123", "", ""));
-    Assertions.assertFalse(jwtService.getSubFromToken(token).isPresent());
+    Assertions.assertTrue(otherService.getSubFromToken(token).isPresent());
+    Assertions.assertFalse(service.getSubFromToken(token).isPresent());
   }
 
   @Test
