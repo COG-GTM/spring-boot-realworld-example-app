@@ -57,7 +57,7 @@ runtime. These items are prerequisites, tracked as Phase 0 work in §4:
 | Batch runtime | No Spring Batch | Add `spring-boot-starter-batch` (Spring Batch 4.3 on Boot 2.6) and `spring-batch-test`; Flyway migration for `BATCH_*` metadata tables. Set `spring.batch.job.enabled=false` by default so web startup does not run every registered job; enable it only in the `batch` profile (§5.7). |
 | Scheduling | None | Enterprise scheduler integration and/or `@Scheduled` + distributed lock (§5.7). |
 | Decimal arithmetic | No monetary types | `BigDecimal` with explicit scale and `RoundingMode` matching COBOL `ROUNDED`/truncation rules. |
-| Authorization | JWT authentication, `AuthorizationService` for ownership checks | Map RACF/ACF2/Top Secret transaction and resource profiles to roles/authorities. |
+| Authorization | JWT authentication, `AuthorizationService` for ownership checks; `JwtTokenFilter` builds the authentication with `Collections.emptyList()` authorities | Map RACF/ACF2/Top Secret transaction and resource profiles to roles (e.g. a user-role table), and change `JwtTokenFilter` to load them into the token, or every role check fails. |
 | Observability | Default logging | Correlation IDs (replacing CICS task numbers), metrics per endpoint/job, audit log replacing SMF/journal records. |
 
 ---
