@@ -502,7 +502,10 @@ Run after the bulk load and continuously while CDC is active:
 - **Rolling back an update transaction** from `JAVA` to `MAINFRAME` is a drain, not a
   flag flip: (1) stop accepting updates for the domain (brief write freeze, reads
   continue) and hold the domain's Spring Batch jobs in the scheduler, (2) wait for
-  in-flight Java requests and running jobs to finish, (3) wait until reverse-CDC
+  in-flight Java requests and running jobs to finish, and settle every `FAILED` or
+  `STOPPED` instance: restart it to `COMPLETED`, or, if the failure persists, run the job's
+  documented backout step (§5.3), which reverses its committed chunks and deletes any
+  output it already published, (3) wait until reverse-CDC
   lag is zero and the applied position covers the last Java commit, (4) restart forward
   CDC (mainframe → target) from the source position reached after reverse-CDC caught up,
   filtering out changes made by the reverse-CDC apply user so they do not loop back to
@@ -511,10 +514,8 @@ Run after the bulk load and continuously while CDC is active:
   their Spring Batch replacements disabled), first cancelling runs whose job instance (business date
   plus cycle number, §5.2) the Spring Batch job already completed (`COMPLETED` in
   `BATCH_JOB_EXECUTION`),
-  whose postings reverse CDC has already copied back (a `FAILED` or `STOPPED` instance has
-  committed chunks too: restart it to `COMPLETED` and cancel its JCL run, or, if the
-  failure persists, run the job's documented backout step (§5.3) to reverse its committed
-  chunks, let reverse CDC copy the reversal back, then release the JCL run); if such a run's output generation
+  whose postings reverse CDC has already copied back, and releasing the runs of backed-out
+  instances; if a completed run's output generation
   was not yet catalogued on the mainframe, transfer it before releasing its readers, and lift the freeze. Rehearse this procedure and time the freeze before Phase 4.
 
 ### 4.3 Phases
