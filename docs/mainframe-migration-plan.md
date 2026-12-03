@@ -166,8 +166,8 @@ input object, a command service for updates and a query service for reads.
 | BMS output map / COMMAREA output | `*Data` DTO in `application/data/` | `application/data/ArticleData` |
 | Field edits in COBOL (`IF WS-AMOUNT NOT NUMERIC`) | `javax.validation` constraints and custom validators | `DuplicatedArticleConstraint` + `DuplicatedArticleValidator` |
 | Screen error message line | `422` with field errors from `CustomizeExceptionHandler` | `FieldErrorResource`, `ErrorResource` |
-| `RESP(NOTFND)` | `ResourceNotFoundException` → 404 (status only today, no body) | `api/exception/ResourceNotFoundException` |
-| `RESP(NOTAUTH)` / RACF denial | `NoAuthorizationException` → 403 (status only today, no body); role checks | `api/exception/NoAuthorizationException`, `core/service/AuthorizationService` |
+| `RESP(NOTFND)` | `ResourceNotFoundException` → 404 (today with Spring Boot's default error body, not the `errors` envelope) | `api/exception/ResourceNotFoundException` |
+| `RESP(NOTAUTH)` / RACF denial | `NoAuthorizationException` → 403 (today with Spring Boot's default error body); role checks | `api/exception/NoAuthorizationException`, `core/service/AuthorizationService` |
 | `RESP(DUPREC)` / SQLCODE -803 | Validation constraint for the friendly message **and** an `@ExceptionHandler(DuplicateKeyException.class)` in the migration-scoped advice (§2.1 error contract) → 422, not in the global `CustomizeExceptionHandler`, where it would also change existing errors such as an article slug collision; because two concurrent requests can both pass the validator before the unique constraint rejects one | `DuplicatedEmailValidator` (pre-check only) |
 | Sign-on / RACF user | JWT bearer token via `JwtTokenFilter`, rules in `WebSecurityConfig` | `api/security/*` |
 | Pseudo-conversational state in COMMAREA | Stateless requests; state passed by the client or persisted explicitly | Stateless security (no `HttpSession`) |
@@ -202,7 +202,9 @@ Guidance:
 - **Error contract:** CICS programs return status in COMMAREA fields; REST clients
   get an HTTP status. Today only validation failures (422) carry the
   `{"errors": {...}}` body from `CustomizeExceptionHandler`; `ResourceNotFoundException`
-  and `NoAuthorizationException` set the status only. If callers need the COMMAREA
+  and `NoAuthorizationException` only set a status, so the servlet error dispatch returns
+  Spring Boot's default body (`timestamp`, `status`, `error`, `path`); `@WebMvcTest`
+  tests do not run that dispatch, so contract tests for it need a full `@SpringBootTest`. If callers need the COMMAREA
   return code or message, add migration-specific exceptions (or a
   `@RestControllerAdvice(assignableTypes = {AccountsApi.class, ...})` listing only the
   migrated controllers, ordered ahead of `CustomizeExceptionHandler`; not
