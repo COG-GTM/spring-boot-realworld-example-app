@@ -643,8 +643,10 @@ Two supported options; choose per estate:
 1. **Keep the enterprise scheduler (recommended during migration).** Control-M/CA-7/TWS
    already holds calendars, dependencies and operations run books. Add agents on the
    target platform that run
-   `java -jar app.jar --spring.profiles.active=batch --spring.batch.job.names=dailyPosting businessDate=2026-12-01`
-   and read the process exit code. The `batch` profile sets
+   `java -jar app.jar --spring.profiles.active=batch --spring.batch.job.names=dailyPosting businessDate=2026-12-01 -inputFile=/data/dlytran/2026-12-01.dat`
+   and read the process exit code. The agent wrapper resolves `-inputFile` (non-identifying)
+   from the GDG generation on the first run and passes the failed execution's value on
+   restart (§5.5). The `batch` profile sets
    `spring.main.web-application-type=none`, and `RealWorldApplication.main` must call
    `System.exit(SpringApplication.exit(context))` in batch mode; otherwise the embedded
    web server keeps the process alive and the `ExitCodeGenerator` code never reaches the
