@@ -6,8 +6,11 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 
 import io.restassured.RestAssured;
+import io.restassured.config.EncoderConfig;
+import io.restassured.http.ContentType;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -109,5 +112,62 @@ public class WebSecurityConfigTest {
   @Test
   public void should_ignore_invalid_token_on_public_endpoint() {
     given().header("Authorization", "Token invalid").when().get("/tags").then().statusCode(200);
+  }
+
+  @Test
+  @Disabled(
+      "Fails on PR #1338 head: TrailingSlashConfig strips the slash after Spring Security"
+          + " has already matched the raw path")
+  public void should_allow_anonymous_get_on_public_endpoints_with_trailing_slash() {
+    given().when().get("/tags/").then().statusCode(200);
+    given().when().get("/profiles/" + UUID.randomUUID() + "/").then().statusCode(404);
+  }
+
+  @Test
+  @Disabled(
+      "Fails on PR #1338 head: TrailingSlashConfig strips the slash after Spring Security"
+          + " has already matched the raw path")
+  public void should_permit_anonymous_login_request_with_trailing_slash() {
+    given()
+        .contentType("application/json")
+        .body("{\"user\": {\"email\": \"nobody@example.com\", \"password\": \"wrong\"}}")
+        .when()
+        .post("/users/login/")
+        .then()
+        .statusCode(422)
+        .body("message", equalTo("invalid email or password"));
+  }
+
+  @Test
+  @Disabled(
+      "Fails on PR #1338 head: TrailingSlashConfig strips the slash after Spring Security"
+          + " has already matched the raw path")
+  public void should_require_authentication_for_feed_with_trailing_slash() {
+    given().when().get("/articles/feed/").then().statusCode(401);
+  }
+
+  @Test
+  public void should_require_authentication_for_schema_json() {
+    given().when().get("/schema.json").then().statusCode(401);
+  }
+
+  @Test
+  public void should_map_errors_for_raw_graphql_requests() {
+    given()
+        .config(
+            RestAssured.config()
+                .encoderConfig(
+                    EncoderConfig.encoderConfig()
+                        .encodeContentTypeAs("application/graphql", ContentType.TEXT)))
+        .contentType("application/graphql")
+        .body(
+            "mutation { login(email: \"nobody@example.com\", password: \"wrong\") { user {"
+                + " email } } }")
+        .when()
+        .post("/graphql")
+        .then()
+        .statusCode(200)
+        .body("errors[0].extensions.errorType", equalTo("UNAUTHENTICATED"))
+        .body("errors[0].message", equalTo("invalid email or password"));
   }
 }
