@@ -1,5 +1,6 @@
 package io.spring.graphql;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -9,6 +10,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
@@ -39,5 +41,25 @@ public class GraphQLHttpEndpointTest {
                         + " \\\"wrong\\\") { user { email } } }\"}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.errors[0].extensions.errorType").value("UNAUTHENTICATED"));
+  }
+
+  @Test
+  public void should_accept_raw_graphql_query() throws Exception {
+    mockMvc
+        .perform(
+            post("/graphql")
+                .contentType(MediaType.parseMediaType("application/graphql"))
+                .content("{ __typename }"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.__typename").value("Query"));
+  }
+
+  @Test
+  @WithMockUser
+  public void should_serve_schema_json_introspection() throws Exception {
+    mockMvc
+        .perform(get("/schema.json"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.__schema.queryType.name").value("Query"));
   }
 }
