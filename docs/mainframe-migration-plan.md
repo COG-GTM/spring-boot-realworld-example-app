@@ -525,7 +525,10 @@ programs across domains are migrated last or behind a single owning service.
   is always rolled back after computing the result.
 - The comparator normalises both responses into the same canonical JSON (field names
   from the `*Data` DTO, trimmed strings, `BigDecimal` with fixed scale, timestamps
-  excluded or truncated) and records `match`/`mismatch` with both payloads.
+  excluded or truncated) and records `match`/`mismatch` with the differing field paths.
+  Payloads stored for triage have sensitive fields (account numbers, names, balances)
+  masked or hashed, are readable only by the reconciliation team, and are purged after
+  the retention period agreed with security.
 - Mismatches are triaged daily into: migration defect, data sync lag, known accepted
   difference (documented), or mainframe defect (fix or preserve, decided by business owner).
 
