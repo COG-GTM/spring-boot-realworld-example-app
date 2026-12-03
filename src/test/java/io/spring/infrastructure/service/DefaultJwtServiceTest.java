@@ -70,7 +70,7 @@ public class DefaultJwtServiceTest {
   public void should_reject_token_signed_with_another_secret() {
     JwtService other =
         new DefaultJwtService(
-            "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcd", 3600);
+            "abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij", 3600);
     String token = other.toToken(new User("email@email.com", "username", "123", "", ""));
     Assertions.assertFalse(jwtService.getSubFromToken(token).isPresent());
   }
