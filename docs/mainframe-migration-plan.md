@@ -204,7 +204,8 @@ Guidance:
   `{"errors": {...}}` body from `CustomizeExceptionHandler`; `ResourceNotFoundException`
   and `NoAuthorizationException` only set a status, so the servlet error dispatch returns
   Spring Boot's default body (`timestamp`, `status`, `error`, `path`); `@WebMvcTest`
-  tests do not run that dispatch, so contract tests for it need a full `@SpringBootTest`. If callers need the COMMAREA
+  tests do not run that dispatch, so contract tests for it need `@SpringBootTest(webEnvironment = RANDOM_PORT)` with a
+  real HTTP request (a bare `@SpringBootTest` uses a mock servlet environment too). If callers need the COMMAREA
   return code or message, add migration-specific exceptions (or a
   `@RestControllerAdvice(assignableTypes = {AccountsApi.class, ...})` listing only the
   migrated controllers, ordered ahead of `CustomizeExceptionHandler`; not
