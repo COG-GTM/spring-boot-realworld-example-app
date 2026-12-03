@@ -1,8 +1,14 @@
 package io.spring.infrastructure.service;
 
+import io.jsonwebtoken.security.WeakKeyException;
 import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
 import java.util.Optional;
+import java.util.Properties;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,5 +55,59 @@ public class DefaultJwtServiceTest {
         new DefaultJwtService(
             "0123456789012345678901234567890123456789012345678901234567890123", 3600);
     Assertions.assertEquals(Optional.of("legacy-user-id"), service.getSubFromToken(token));
+  }
+
+  @Test
+  public void should_sign_with_hs512_for_configured_secret() throws IOException {
+    Properties properties = new Properties();
+    try (InputStream in = getClass().getResourceAsStream("/application.properties")) {
+      properties.load(in);
+    }
+    JwtService service = new DefaultJwtService(properties.getProperty("jwt.secret"), 3600);
+    String token = service.toToken(new User("email@email.com", "username", "123", "", ""));
+    String header =
+        new String(Base64.getUrlDecoder().decode(token.split("\\.")[0]), StandardCharsets.UTF_8);
+    Assertions.assertTrue(header.contains("\"alg\":\"HS512\""), header);
+  }
+
+  @Test
+  public void should_reject_token_signed_with_another_secret() {
+    JwtService other =
+        new DefaultJwtService("abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij", 3600);
+    String token = other.toToken(new User("email@email.com", "username", "123", "", ""));
+    Assertions.assertFalse(jwtService.getSubFromToken(token).isPresent());
+  }
+
+  @Test
+  public void should_reject_tampered_token() {
+    String token = jwtService.toToken(new User("email@email.com", "username", "123", "", ""));
+    String[] parts = token.split("\\.");
+    String forgedPayload =
+        Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(
+                "{\"sub\":\"someone-else\",\"exp\":4102444800}".getBytes(StandardCharsets.UTF_8));
+    Assertions.assertFalse(
+        jwtService.getSubFromToken(parts[0] + "." + forgedPayload + "." + parts[2]).isPresent());
+  }
+
+  @Test
+  public void should_reject_unsigned_token() {
+    String header =
+        Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString("{\"alg\":\"none\"}".getBytes(StandardCharsets.UTF_8));
+    String payload =
+        Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString(
+                "{\"sub\":\"123\",\"exp\":4102444800}".getBytes(StandardCharsets.UTF_8));
+    Assertions.assertFalse(jwtService.getSubFromToken(header + "." + payload + ".").isPresent());
+  }
+
+  @Test
+  public void should_fail_fast_for_secret_shorter_than_256_bits() {
+    Assertions.assertThrows(
+        WeakKeyException.class, () -> new DefaultJwtService("too-short-secret", 3600));
   }
 }
