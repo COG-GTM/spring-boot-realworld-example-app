@@ -642,7 +642,8 @@ call) and, on restart, reposition the input to the last checkpoint.
   normally with that code) → RC 8 and RC 12, `FAILED` (uncaught exception, the abend equivalent) → RC 16 or
   the site's abend convention. Expose it via
   an `ExitCodeGenerator` that returns the highest RC across all step executions (like
-  JES MAXCC), not only the final step's, so the scheduler sees the same RC it saw from JES.
+  JES MAXCC), not only the final step's, and the abend RC when the job itself is `FAILED`
+  (e.g. a `beforeJob` failure with no step executions), so the scheduler sees the same RC it saw from JES.
 - Translate `COND=(4,LT)` and `IF/THEN/ELSE` into explicit flow transitions; write a unit
   test per transition (§6.3).
 
