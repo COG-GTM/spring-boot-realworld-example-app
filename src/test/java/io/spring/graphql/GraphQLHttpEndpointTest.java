@@ -193,4 +193,15 @@ public class GraphQLHttpEndpointTest {
         .andExpect(status().isBadRequest())
         .andExpect(content().string("Invalid GraphQL request - no request body was provided"));
   }
+
+  @Test
+  public void should_reject_non_string_operation_name() throws Exception {
+    mockMvc
+        .perform(
+            post("/graphql")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"query\": \"{ __typename }\", \"operationName\": 5}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().string("Invalid GraphQL request - operationName must be a String"));
+  }
 }

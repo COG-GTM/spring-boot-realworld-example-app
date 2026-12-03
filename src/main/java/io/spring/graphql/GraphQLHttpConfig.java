@@ -89,6 +89,11 @@ public class GraphQLHttpConfig {
                 }
                 body = graphQlObjectMapper.convertValue(node, REQUEST_BODY_TYPE);
               }
+              if (body.get("operationName") != null
+                  && !(body.get("operationName") instanceof String)) {
+                return ServerResponse.badRequest()
+                    .body("Invalid GraphQL request - operationName must be a String");
+              }
               if (!(body.get("query") instanceof String query) || query.isBlank()) {
                 return ServerResponse.ok()
                     .contentType(MediaType.APPLICATION_JSON)
