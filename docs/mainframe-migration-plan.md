@@ -52,7 +52,7 @@ runtime. These items are prerequisites, tracked as Phase 0 work in §4:
 
 | Gap | Current state | Required change |
 |---|---|---|
-| Production database | SQLite (`spring.datasource.url=jdbc:sqlite:dev.db`) | Server RDBMS (PostgreSQL, or Db2 LUW to minimise SQL dialect changes). Decision required. Existing mapper SQL is SQLite/MySQL dialect and must be ported with it, e.g. `ArticleReadService.xml` uses `limit #{page.offset}, #{page.limit}`, which PostgreSQL and Db2 reject (`LIMIT ... OFFSET ...` / `OFFSET ... FETCH FIRST`). Run the full test suite against the chosen engine. |
+| Production database | SQLite (`spring.datasource.url=jdbc:sqlite:dev.db`) | Server RDBMS (PostgreSQL, or Db2 LUW to minimise SQL dialect changes). Decision required. Existing SQL is SQLite dialect and must be ported with it: `V1__create_tables.sql` uses `text` columns (no such type on Db2; use `CLOB`/`VARCHAR`), and `ArticleReadService.xml` uses `limit #{page.offset}, #{page.limit}`, which PostgreSQL and Db2 reject (`LIMIT ... OFFSET ...` / `OFFSET ... FETCH FIRST`). Run the full test suite against the chosen engine. |
 | Persistence style | MyBatis only; JPA is **not** a dependency today | Keep MyBatis as the default: it maps 1:1 to COBOL embedded SQL and keeps hand-tuned DB2 SQL reviewable. Add `spring-boot-starter-data-jpa` only for simple CRUD aggregates if a team prefers it, and never mix both for the same table. |
 | Batch runtime | No Spring Batch | Add `spring-boot-starter-batch` (Spring Batch 4.3 on Boot 2.6) and `spring-batch-test`; Flyway migration for `BATCH_*` metadata tables. |
 | Scheduling | None | Enterprise scheduler integration and/or `@Scheduled` + distributed lock (§5.7). |
