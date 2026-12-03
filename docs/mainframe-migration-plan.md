@@ -676,9 +676,11 @@ Two supported options; choose per estate:
    `System.exit(SpringApplication.exit(context))` in batch mode; otherwise the embedded
    web server keeps the process alive and the `ExitCodeGenerator` code never reaches the
    scheduler. (Alternatively call an internal `io.spring.batch.JobLaunchApi` endpoint and
-   poll the execution status; expose it only on an internal management port and require a
-   scheduler-only authority (e.g. `BATCH_LAUNCH` on the scheduler's service account) in
-   `WebSecurityConfig`, since its default rule admits any authenticated user.) Mixed mainframe/Java dependency chains work unchanged
+   poll the execution status; keep it off the public listener (an internal-only route or an extra Tomcat connector
+   whose port a filter limits to `/internal/batch/**`; `management.server.port` moves only
+   actuator endpoints) and require a scheduler-only authority (e.g. `BATCH_LAUNCH` on the
+   scheduler's service account, loaded by the same `JwtTokenFilter` role change as in §1)
+   in `WebSecurityConfig`, since its default rule admits any authenticated user.) Mixed mainframe/Java dependency chains work unchanged
    during migration.
 2. **In-application scheduling** for simple, self-contained schedules: Spring
    `@Scheduled` with cron expressions plus a distributed lock (ShedLock with a JDBC lock
