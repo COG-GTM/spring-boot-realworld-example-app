@@ -397,7 +397,8 @@ Implementation in this codebase:
 digits < uppercase < lowercase. Any logic depending on key order (VSAM browse order,
 control-break processing, merges of two sorted files, `>`/`<` comparisons on
 alphanumeric keys) can change behaviour after conversion. Inventory these in §1 and
-either (a) use an EBCDIC-equivalent collation in `ORDER BY`, or (b) prove the keys
+either (a) use an EBCDIC-equivalent collation in `ORDER BY` **and** in the cursor
+predicates (`WHERE key > #{cursor}`), since a mismatch skips or repeats records, or (b) prove the keys
 contain only one class of invariant characters: all digits `0-9`, or all letters `A-Z`
 (single case, no accented or national characters). Mixed letter/digit keys sort
 differently even in a single case (EBCDIC puts `A` before `1`, UTF-8 the reverse), and
