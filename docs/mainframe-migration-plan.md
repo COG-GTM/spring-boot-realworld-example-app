@@ -498,7 +498,9 @@ Run after the bulk load and continuously while CDC is active:
   filtering out changes made by the reverse-CDC apply user so they do not loop back to
   Java, and route the domain's inquiries to `MAINFRAME` until its lag
   is back within SLA, (5) flip update routing, release the domain's held JCL writers on the mainframe (keeping
-  their Spring Batch replacements disabled), and lift the freeze. Rehearse this procedure and time the freeze before Phase 4.
+  their Spring Batch replacements disabled), first cancelling runs for business dates the
+  Spring Batch job already completed (its `COMPLETED` instances in `BATCH_JOB_EXECUTION`),
+  whose postings reverse CDC has already copied back, and lift the freeze. Rehearse this procedure and time the freeze before Phase 4.
 
 ### 4.3 Phases
 
