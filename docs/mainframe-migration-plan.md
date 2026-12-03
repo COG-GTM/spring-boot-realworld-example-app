@@ -606,7 +606,7 @@ call) and, on restart, reposition the input to the last checkpoint.
 | JCL | Target |
 |---|---|
 | `DSN=PROD.DLYTRAN(0)` input | Resolve "current generation" to a concrete file (by business date) when the job is launched; store the resolved path as a job parameter. On restart the launcher reuses the path from the failed `JobExecution`'s parameters instead of resolving `(0)` again, so a restart reads the same file even if a new generation has arrived |
-| `DSN=PROD.POSTED(+1)` output | Write to `<output>/posted/<businessDate>/<jobInstanceId>.tmp` (keyed by job instance, not execution, so a restart reopens the same file); rename to final name on step completion (`StepExecutionListener.afterStep`) |
+| `DSN=PROD.POSTED(+1)` output | Write to `<output>/posted/<businessDate>/<jobInstanceId>.tmp` (keyed by job instance, not execution, so a restart reopens the same file); rename to the final name in a separate `publish` tasklet step after the write step (not in `afterStep`, where Spring Batch logs exceptions without failing the step), so a failed rename fails the job |
 | `DISP=(NEW,CATLG,DELETE)` | Keep the temp file on step failure so `FlatFileItemWriter` can truncate to the last committed offset on restart; delete it only when the instance is abandoned or the output is rebuilt from the start |
 | GDG `LIMIT(n)` | Retention policy on the object store/filesystem |
 | Temporary `&&TEMP` datasets | Job-scoped temp files (keyed by job instance) passed between steps and deleted by a `JobExecutionListener` when the job completes; kept on failure for restart |
