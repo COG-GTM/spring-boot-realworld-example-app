@@ -3,6 +3,7 @@ package io.spring.application.user;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import java.util.Set;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,18 +42,20 @@ public class PasswordLengthValidatorTest {
 
   @Test
   public void should_report_message_on_register_param_password() {
-    Validator beanValidator = Validation.buildDefaultValidatorFactory().getValidator();
+    try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+      Validator beanValidator = factory.getValidator();
 
-    Set<ConstraintViolation<RegisterParam>> violations =
-        beanValidator.validateProperty(
-            new RegisterParam("a@b.com", "user", "a".repeat(73)), "password");
+      Set<ConstraintViolation<RegisterParam>> violations =
+          beanValidator.validateProperty(
+              new RegisterParam("a@b.com", "user", "a".repeat(73)), "password");
 
-    Assertions.assertEquals(1, violations.size());
-    Assertions.assertEquals(
-        "is too long (maximum is 72 bytes)", violations.iterator().next().getMessage());
-    Assertions.assertTrue(
-        beanValidator
-            .validateProperty(new RegisterParam("a@b.com", "user", "a".repeat(72)), "password")
-            .isEmpty());
+      Assertions.assertEquals(1, violations.size());
+      Assertions.assertEquals(
+          "is too long (maximum is 72 bytes)", violations.iterator().next().getMessage());
+      Assertions.assertTrue(
+          beanValidator
+              .validateProperty(new RegisterParam("a@b.com", "user", "a".repeat(72)), "password")
+              .isEmpty());
+    }
   }
 }
