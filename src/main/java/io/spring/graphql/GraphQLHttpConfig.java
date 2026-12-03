@@ -67,7 +67,10 @@ public class GraphQLHttpConfig {
               Map<String, Object> body;
               String raw =
                   contentType != null && MediaType.MULTIPART_FORM_DATA.includes(contentType)
-                      ? request.param("operations").orElse(null)
+                      ? request
+                          .param("operations")
+                          .filter(operations -> request.param("map").isPresent())
+                          .orElse(null)
                       : request.body(String.class);
               if (raw == null || raw.isEmpty()) {
                 return ServerResponse.badRequest()

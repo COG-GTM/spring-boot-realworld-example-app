@@ -204,4 +204,13 @@ public class GraphQLHttpEndpointTest {
         .andExpect(status().isBadRequest())
         .andExpect(content().string("Invalid GraphQL request - operationName must be a String"));
   }
+
+  @Test
+  public void should_reject_multipart_without_map() throws Exception {
+    mockMvc
+        .perform(multipart("/graphql").param("operations", "{\"query\": \"{ __typename }\"}"))
+        .andExpect(status().isBadRequest())
+        .andExpect(
+            content().string("Invalid GraphQL request - no request body was provided"));
+  }
 }
