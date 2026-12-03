@@ -10,6 +10,11 @@ import graphql.execution.DataFetcherExceptionHandlerResult;
 import graphql.execution.ResultPath;
 import graphql.language.SourceLocation;
 import io.spring.api.exception.InvalidAuthenticationException;
+import io.spring.application.user.UpdateUserParam;
+import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Validation;
+import jakarta.validation.ValidatorFactory;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 
 public class GraphQLCustomizeExceptionHandlerTest {
@@ -48,6 +53,28 @@ public class GraphQLCustomizeExceptionHandlerTest {
     GraphQLError error = result.getErrors().get(0);
     assertThat(error.getMessage()).contains("boom");
     assertThat(error.getExtensions()).containsEntry("errorType", "INTERNAL");
+    assertThat(error.getPath()).containsExactly("login");
+  }
+
+  @Test
+  public void should_map_constraint_violations_to_bad_request_field_errors() {
+    ConstraintViolationException exception;
+    try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
+      exception =
+          new ConstraintViolationException(
+              factory
+                  .getValidator()
+                  .validate(UpdateUserParam.builder().email("not-an-email").build()));
+    }
+
+    DataFetcherExceptionHandlerResult result =
+        handler.handleException(parameters(exception)).join();
+
+    assertThat(result.getErrors()).hasSize(1);
+    GraphQLError error = result.getErrors().get(0);
+    assertThat(error.getExtensions())
+        .containsEntry("errorType", "BAD_REQUEST")
+        .containsEntry("email", List.of("should be an email"));
     assertThat(error.getPath()).containsExactly("login");
   }
 }
