@@ -395,9 +395,10 @@ Implementation in this codebase:
   or IBM Record Generator output) over hand-written parsers; wrap it behind an interface
   so batch readers (§5) and the migration loader use the same code.
 - The bulk loader is itself a Spring Batch job (`io.spring.batch.dataload.<dataset>`):
-  copybook reader → mapping processor → `MyBatisBatchItemWriter` (with `assertUpdates(false)`,
-  since the guarded upsert in §3.1 step 4 intentionally updates 0 rows when CDC already
-  applied a newer change), with reject files and
+  copybook reader → mapping processor → a writer that calls the same per-item apply
+  statements as CDC (§3.3) through the default `SIMPLE` executor, not
+  `MyBatisBatchItemWriter`, whose row counts arrive only at flush, too late for the
+  position guard to decide whether to change the data row; with reject files and
   control totals, so it gets restartability for free.
 
 **Collation trap.** EBCDIC orders lowercase < uppercase < digits; ASCII/UTF-8 orders
