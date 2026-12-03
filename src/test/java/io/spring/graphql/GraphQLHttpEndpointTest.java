@@ -181,4 +181,16 @@ public class GraphQLHttpEndpointTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.data.__schema.queryType.name").value("Query"));
   }
+
+  @Test
+  public void should_reject_empty_body() throws Exception {
+    mockMvc
+        .perform(post("/graphql").contentType("application/graphql"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().string("Invalid GraphQL request - no request body was provided"));
+    mockMvc
+        .perform(get("/graphql"))
+        .andExpect(status().isBadRequest())
+        .andExpect(content().string("Invalid GraphQL request - no request body was provided"));
+  }
 }

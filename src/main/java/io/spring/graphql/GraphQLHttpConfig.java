@@ -65,20 +65,20 @@ public class GraphQLHttpConfig {
             request -> {
               MediaType contentType = request.headers().contentType().orElse(null);
               Map<String, Object> body;
+              String raw =
+                  contentType != null && MediaType.MULTIPART_FORM_DATA.includes(contentType)
+                      ? request.param("operations").orElse(null)
+                      : request.body(String.class);
+              if (raw == null || raw.isEmpty()) {
+                return ServerResponse.badRequest()
+                    .body("Invalid GraphQL request - no request body was provided");
+              }
               if (contentType != null && APPLICATION_GRAPHQL.includes(contentType)) {
-                body = Map.of("query", request.body(String.class));
+                body = Map.of("query", raw);
               } else {
-                String json =
-                    contentType != null && MediaType.MULTIPART_FORM_DATA.includes(contentType)
-                        ? request.param("operations").orElse(null)
-                        : request.body(String.class);
-                if (json == null) {
-                  return ServerResponse.badRequest()
-                      .body("Invalid GraphQL request - no request body was provided");
-                }
                 JsonNode node;
                 try {
-                  node = graphQlObjectMapper.readTree(json);
+                  node = graphQlObjectMapper.readTree(raw);
                 } catch (JsonProcessingException e) {
                   return ServerResponse.badRequest()
                       .body("Invalid query - " + e.getMessage() + ".");
