@@ -21,7 +21,6 @@ import jakarta.validation.Validation;
 import jakarta.validation.ValidatorFactory;
 import java.util.List;
 import java.util.Map;
-import lombok.AllArgsConstructor;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -47,8 +46,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
   }
 
   @Test
-  public void should_map_constraint_violations_to_bad_request_with_field_errors()
-      throws Exception {
+  public void should_map_constraint_violations_to_bad_request_with_field_errors() throws Exception {
     ConstraintViolationException exception;
     try (ValidatorFactory factory = Validation.buildDefaultValidatorFactory()) {
       exception =
@@ -67,8 +65,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
     assertThat(result.getErrors()).hasSize(1);
     Map<String, Object> extensions = result.getErrors().get(0).getExtensions();
     assertThat(extensions).containsEntry("errorType", "BAD_REQUEST");
-    assertThat(extensions)
-        .containsEntry("password", List.of("is too long (maximum is 72 bytes)"));
+    assertThat(extensions).containsEntry("password", List.of("is too long (maximum is 72 bytes)"));
   }
 
   @Test
@@ -103,8 +100,11 @@ public class GraphQLCustomizeExceptionHandlerTest {
     public void createUser(@Valid Input input) {}
   }
 
-  @AllArgsConstructor
   public static class Input {
-    @PasswordLengthConstraint private String password;
+    @PasswordLengthConstraint private final String password;
+
+    public Input(String password) {
+      this.password = password;
+    }
   }
 }
