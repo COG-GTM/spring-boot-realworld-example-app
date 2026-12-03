@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -61,6 +63,42 @@ public class GraphQLHttpEndpointTest {
         .andExpect(jsonPath("$.data.createUser.errors[0].key").value("password"))
         .andExpect(
             jsonPath("$.data.createUser.errors[0].value[0]")
+                .value("is too long (maximum is 72 bytes)"));
+  }
+
+  @Test
+  public void should_return_error_for_password_over_72_bytes_on_update() throws Exception {
+    String name = "u" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+    String signup =
+        mockMvc
+            .perform(
+                post("/users")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"user\": {\"email\": \""
+                            + name
+                            + "@example.com\", \"username\": \""
+                            + name
+                            + "\", \"password\": \"pw123456\"}}"))
+            .andExpect(status().isCreated())
+            .andReturn()
+            .getResponse()
+            .getContentAsString();
+    String token = JsonPath.read(signup, "$.user.token");
+
+    mockMvc
+        .perform(
+            post("/graphql")
+                .header("Authorization", "Token " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    "{\"query\": \"mutation { updateUser(changes: {password: \\\""
+                        + "a".repeat(73)
+                        + "\\\"}) { user { username } } }\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.errors[0].extensions.errorType").value("BAD_REQUEST"))
+        .andExpect(
+            jsonPath("$.errors[0].extensions.password[0]")
                 .value("is too long (maximum is 72 bytes)"));
   }
 
