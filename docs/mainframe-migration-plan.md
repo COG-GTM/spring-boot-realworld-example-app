@@ -677,7 +677,7 @@ Two supported options; choose per estate:
    web server keeps the process alive and the `ExitCodeGenerator` code never reaches the
    scheduler. (Alternatively call an internal `io.spring.batch.JobLaunchApi` endpoint and
    poll the execution status; keep it off the public listener (an internal-only route or an extra Tomcat connector
-   whose port a filter limits to `/internal/batch/**`; `management.server.port` moves only
+   with a filter that serves `/internal/batch/**` only on that port and rejects it on the public one; `management.server.port` moves only
    actuator endpoints) and require a scheduler-only authority (e.g. `BATCH_LAUNCH` on the
    scheduler's service account, loaded by the same `JwtTokenFilter` role change as in §1)
    in `WebSecurityConfig`, since its default rule admits any authenticated user.) Mixed mainframe/Java dependency chains work unchanged
