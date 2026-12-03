@@ -172,7 +172,7 @@ input object, a command service for updates and a query service for reads.
 | Sign-on / RACF user | JWT bearer token via `JwtTokenFilter`, rules in `WebSecurityConfig` | `api/security/*` |
 | Pseudo-conversational state in COMMAREA | Stateless requests; state passed by the client or persisted explicitly | Stateless security (no `HttpSession`) |
 | `STARTBR`/`READNEXT`/`READPREV` browse, PF7/PF8 paging | Cursor pagination | `CursorPageParameter`, `CursorPager`, `DateTimeCursor`; offset paging via `Page` |
-| `SYNCPOINT`, `READ UPDATE`+`REWRITE` | `@Transactional` on the command service or repository method, plus optimistic locking: a `version` column, `UPDATE ... WHERE id = #{id} AND version = #{version}`, and a conflict error when 0 rows are updated | `MyBatisArticleRepository.save` shows `@Transactional` only; `ArticleMapper.update` matches on ID alone, so the version check must be added for migrated entities |
+| `SYNCPOINT`, `READ UPDATE`+`REWRITE` | `@Transactional` on the command service or repository method, plus optimistic locking: a `version` column, `UPDATE ... SET ..., version = version + 1 WHERE id = #{id} AND version = #{version}` (check and bump in one statement), and a conflict error when 0 rows are updated | `MyBatisArticleRepository.save` shows `@Transactional` only; `ArticleMapper.update` matches on ID alone, so the version check must be added for migrated entities |
 | `ENQ`/`DEQ` on a resource name | `SELECT ... FOR UPDATE` or a version-column check in the mapper SQL | — |
 | `LINK` to a subprogram | Method call on an `application` or `core` service | `ArticleCommandService` using `ArticleRepository` |
 | `START TRANSID` (async) | Spring `@Async`, a message queue, or a Spring Batch job launch | — |
