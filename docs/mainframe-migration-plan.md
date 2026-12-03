@@ -395,8 +395,10 @@ Implementation in this codebase:
 digits < uppercase < lowercase. Any logic depending on key order (VSAM browse order,
 control-break processing, merges of two sorted files, `>`/`<` comparisons on
 alphanumeric keys) can change behaviour after conversion. Inventory these in §1 and
-either (a) use an EBCDIC-equivalent collation in `ORDER BY`, or (b) prove the keys are
-numeric-only/single-case.
+either (a) use an EBCDIC-equivalent collation in `ORDER BY`, or (b) prove the keys
+contain only one character class (all digits, or all letters of one case). Mixed
+letter/digit keys sort differently even in a single case: EBCDIC puts `A` before `1`,
+UTF-8 puts `1` before `A`.
 
 ### 3.3 CDC-based incremental sync
 
