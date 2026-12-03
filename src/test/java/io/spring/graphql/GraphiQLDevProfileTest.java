@@ -1,6 +1,7 @@
 package io.spring.graphql;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
@@ -20,5 +21,13 @@ public class GraphiQLDevProfileTest {
   @Test
   public void should_serve_graphiql_with_dev_profile() throws Exception {
     mockMvc.perform(get("/graphiql").param("path", "/graphql")).andExpect(status().isOk());
+  }
+
+  @Test
+  public void should_redirect_graphiql_to_graphql_path() throws Exception {
+    mockMvc
+        .perform(get("/graphiql"))
+        .andExpect(status().is3xxRedirection())
+        .andExpect(redirectedUrl("http://localhost/graphiql?path=/graphql"));
   }
 }

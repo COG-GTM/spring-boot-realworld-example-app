@@ -100,4 +100,15 @@ public class DefaultJwtServiceTest {
         new String(java.util.Base64.getUrlDecoder().decode(token.substring(0, token.indexOf('.'))));
     Assertions.assertTrue(header.contains("\"HS512\""), header);
   }
+
+  @Test
+  public void should_accept_hs512_token_issued_by_jjwt_0_11() {
+    // Signed by the previous jjwt 0.11.2 DefaultJwtService with the key below; expires in 2100.
+    String token =
+        "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJsZWdhY3ktdXNlci1pZCIsImV4cCI6NDEwMjQ0NDgwMH0.1bINbtlSnHotNmF0n_7wz5jhYnzx13-HM7EMuCoyro6FGC_1LHP0BibNm-b81XLS88V5DA0Soee5vd6OPve7-g";
+    JwtService service =
+        new DefaultJwtService(
+            "0123456789012345678901234567890123456789012345678901234567890123", 3600);
+    Assertions.assertEquals(Optional.of("legacy-user-id"), service.getSubFromToken(token));
+  }
 }
