@@ -252,7 +252,7 @@ src/main/resources/
 | `EXEC PGM=` step with no record loop (setup, control totals) | `Tasklet` step |
 | `PARM=` / symbolic parameters | `JobParameters` (identifying for business date, non-identifying for options) |
 | `DD DSN=...,DISP=SHR` input file | `FlatFileItemReader` / custom fixed-length reader using a copybook codec |
-| `DD DSN=...(+1),DISP=(NEW,CATLG,DELETE)` output | `FlatFileItemWriter` to a staging path, promoted on step success (§5.5) |
+| `DD DSN=...(+1),DISP=(NEW,CATLG,DELETE)` output | `FlatFileItemWriter` to a staging path, promoted on step success (§5.5); for a `RECFM=FB` file a mainframe reader still uses, set `lineSeparator("")` and write exactly LRECL bytes per record (copybook codec), since FB records have no delimiters |
 | DB2 cursor in batch | `JdbcCursorItemReader` / `MyBatisCursorItemReader` (`mybatis-spring` batch support) |
 | DB2 `INSERT`/`UPDATE` in batch | `MyBatisBatchItemWriter` reusing mapper statements from `infrastructure/mybatis/mapper`, only in steps whose processor makes no MyBatis calls: MyBatis cannot switch a transaction's session from the default `SIMPLE` executor (used by repositories such as `MyBatisArticleRepository`) to `BATCH`. Where the processor reads through repositories, write through the same repositories/mappers instead |
 | VSAM KSDS random read inside the loop | Repository call from the `ItemProcessor` (`core` repository interface) |
