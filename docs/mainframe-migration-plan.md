@@ -204,8 +204,9 @@ Guidance:
   `{"errors": {...}}` body from `CustomizeExceptionHandler`; `ResourceNotFoundException`
   and `NoAuthorizationException` set the status only. If callers need the COMMAREA
   return code or message, add migration-specific exceptions (or a
-  `@RestControllerAdvice(basePackageClasses = AccountsApi.class)` scoped to migrated
-  controllers) that return the same envelope; do not change the global handling of
+  `@RestControllerAdvice(assignableTypes = {AccountsApi.class, ...})` listing only the
+  migrated controllers, ordered ahead of `CustomizeExceptionHandler`; not
+  `basePackageClasses`, which would match every controller in `io.spring.api`) that return the same envelope; do not change the global handling of
   `ResourceNotFoundException`/`NoAuthorizationException`, which existing endpoints
   (`ArticleApi`, `CommentsApi`, `ProfileApi`, ...) rely on for their current bodies. Document the mapping per transaction in the API spec.
 
