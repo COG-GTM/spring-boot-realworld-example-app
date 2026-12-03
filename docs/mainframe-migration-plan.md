@@ -426,9 +426,10 @@ Apply side (target), in `io.spring.infrastructure.cdc`:
 - **Ordering and atomicity:** partitioning by primary key preserves per-row order but
   splits a multi-row source transaction across consumers, so readers can briefly see
   part of it. For tables that must stay mutually consistent (e.g. account balance and
-  its audit/transaction rows), apply per source unit of work instead: route all events
-  of a UOW to one partition (or use the CDC tool's transactional apply) and commit them
-  in one target transaction. Reconciliation compares only up to a fully applied log position.
+  its audit/transaction rows), apply whole source units of work in source commit order: one
+  ordered apply stream for that table group (or the CDC tool's transactional apply, which
+  preserves commit order), each UOW committed as one target transaction. Spreading UOWs
+  across partitions would let a later UOW commit before an earlier one. Reconciliation compares only up to a fully applied log position.
 - **Deletes:** delete the row and, in the same transaction, record a tombstone (primary
   key + `src_log_position`) in a separate `<table>_tombstone` table. The guarded upsert
   also skips an event older than the key's tombstone, so a replayed older upsert cannot
