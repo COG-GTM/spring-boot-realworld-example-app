@@ -427,7 +427,7 @@ Apply side (target), in `io.spring.infrastructure.cdc`:
   tombstones only once they are older than the maximum replay window.
 - **Monitoring:** expose lag (source commit time vs apply time) and apply error counts
   as metrics; alert on lag above the agreed threshold (e.g. 60 s for online-facing data).
-- **Reverse CDC:** once write ownership of an entity moves to Java (§4 Phase 3), capture
+- **Reverse CDC:** once write ownership of an entity moves to Java (§4 Phase 4), capture
   target changes (transactional outbox table or Debezium on the target DB) and apply them
   back to DB2/VSAM so remaining COBOL batch and inquiries stay correct, and so fallback
   to the mainframe remains possible.
@@ -478,7 +478,7 @@ Run after the bulk load and continuously while CDC is active:
   flag flip: (1) stop accepting updates for the domain (brief write freeze, reads
   continue), (2) wait for in-flight Java requests to finish, (3) wait until reverse-CDC
   lag is zero and the applied position covers the last Java commit, (4) flip routing and
-  lift the freeze. Rehearse this procedure and time the freeze before Phase 3.
+  lift the freeze. Rehearse this procedure and time the freeze before Phase 4.
 
 ### 4.3 Phases
 
