@@ -53,6 +53,10 @@ Alternatively, you can run
 
     curl http://localhost:8080/tags
 
+The GraphiQL page at http://localhost:8080/graphiql is only enabled with the `dev` profile:
+
+    ./gradlew bootRun --args='--spring.profiles.active=dev'
+
 # Try it out with [Docker](https://www.docker.com/)
 
 You'll need Docker installed.

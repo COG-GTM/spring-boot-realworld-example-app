@@ -63,6 +63,11 @@ public class GraphQLHttpEndpointTest {
   }
 
   @Test
+  public void should_not_serve_graphiql_outside_dev_profile() throws Exception {
+    mockMvc.perform(get("/graphiql")).andExpect(status().isNotFound());
+  }
+
+  @Test
   public void should_accept_raw_graphql_query() throws Exception {
     mockMvc
         .perform(
