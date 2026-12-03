@@ -486,7 +486,9 @@ Run after the bulk load and continuously while CDC is active:
   continue) and hold the domain's Spring Batch jobs in the scheduler, (2) wait for
   in-flight Java requests and running jobs to finish, (3) wait until reverse-CDC
   lag is zero and the applied position covers the last Java commit, (4) restart forward
-  CDC (mainframe → target) and route the domain's inquiries to `MAINFRAME` until its lag
+  CDC (mainframe → target) from the source position reached after reverse-CDC caught up,
+  filtering out changes made by the reverse-CDC apply user so they do not loop back to
+  Java, and route the domain's inquiries to `MAINFRAME` until its lag
   is back within SLA, (5) flip update routing and lift the freeze. Rehearse this procedure and time the freeze before Phase 4.
 
 ### 4.3 Phases
