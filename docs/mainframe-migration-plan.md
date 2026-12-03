@@ -829,4 +829,4 @@ Illustrative only; names are hypothetical and show how one slice lands in this r
 **Cutover for this domain:** bulk load `ACCTMST`/`ACCT_AUDIT` → CDC → `ACIQ` shadow →
 `ACIQ` on Java → `DLYPOST` parallel run → `ACUP` on Java and Spring Batch `dailyPosting`
 replacing `DLYPOST` in the same cutover (both write `ACCTMST`), with reverse CDC to
-`ACCTMST` for any remaining mainframe readers → reverse CDC off → decommission per §7.1.
+`ACCTMST` and `ACCT_AUDIT` (one source UOW per update, so a rollback keeps the audit rows) for any remaining mainframe readers → reverse CDC off → decommission per §7.1.
