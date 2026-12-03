@@ -166,8 +166,8 @@ input object, a command service for updates and a query service for reads.
 | BMS output map / COMMAREA output | `*Data` DTO in `application/data/` | `application/data/ArticleData` |
 | Field edits in COBOL (`IF WS-AMOUNT NOT NUMERIC`) | `javax.validation` constraints and custom validators | `DuplicatedArticleConstraint` + `DuplicatedArticleValidator` |
 | Screen error message line | `422` with field errors from `CustomizeExceptionHandler` | `FieldErrorResource`, `ErrorResource` |
-| `RESP(NOTFND)` | `ResourceNotFoundException` → 404 | `api/exception/ResourceNotFoundException` |
-| `RESP(NOTAUTH)` / RACF denial | `NoAuthorizationException` → 403; role checks | `api/exception/NoAuthorizationException`, `core/service/AuthorizationService` |
+| `RESP(NOTFND)` | `ResourceNotFoundException` → 404 (status only today, no body) | `api/exception/ResourceNotFoundException` |
+| `RESP(NOTAUTH)` / RACF denial | `NoAuthorizationException` → 403 (status only today, no body); role checks | `api/exception/NoAuthorizationException`, `core/service/AuthorizationService` |
 | `RESP(DUPREC)` / SQLCODE -803 | Validation constraint or mapped `DuplicateKeyException` → 422 | `DuplicatedEmailValidator` |
 | Sign-on / RACF user | JWT bearer token via `JwtTokenFilter`, rules in `WebSecurityConfig` | `api/security/*` |
 | Pseudo-conversational state in COMMAREA | Stateless requests; state passed by the client or persisted explicitly | Stateless security (no `HttpSession`) |
@@ -200,8 +200,11 @@ Guidance:
   The GraphQL adapter (`io.spring.graphql`) can serve screens that combine several
   inquiries in one round trip.
 - **Error contract:** CICS programs return status in COMMAREA fields; REST clients
-  get HTTP status plus the existing `{"errors": {...}}` body from
-  `CustomizeExceptionHandler`. Document the mapping per transaction in the API spec.
+  get an HTTP status. Today only validation failures (422) carry the
+  `{"errors": {...}}` body from `CustomizeExceptionHandler`; `ResourceNotFoundException`
+  and `NoAuthorizationException` set the status only. If callers need the COMMAREA
+  return code or message, add `@ExceptionHandler` methods for those exceptions that
+  return the same envelope. Document the mapping per transaction in the API spec.
 
 Example landing for a hypothetical account transaction set (see Appendix A):
 
