@@ -44,7 +44,9 @@ public class UserService {
     user.update(
         updateUserParam.getEmail(),
         updateUserParam.getUsername(),
-        updateUserParam.getPassword(),
+        Util.isEmpty(updateUserParam.getPassword())
+            ? null
+            : passwordEncoder.encode(updateUserParam.getPassword()),
         Util.isEmpty(updateUserParam.getBio())
             ? (updateUserParam.isBioPresent() ? null : user.getBio())
             : updateUserParam.getBio(),
