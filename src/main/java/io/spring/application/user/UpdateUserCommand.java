@@ -1,6 +1,7 @@
 package io.spring.application.user;
 
 import io.spring.core.user.User;
+import javax.validation.Valid;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 
@@ -10,5 +11,5 @@ import lombok.Getter;
 public class UpdateUserCommand {
 
   private User targetUser;
-  private UpdateUserParam param;
+  @Valid private UpdateUserParam param;
 }

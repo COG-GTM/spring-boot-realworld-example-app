@@ -3,6 +3,7 @@ package io.spring.application.user;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonRootName;
 import javax.validation.constraints.Email;
+import javax.validation.constraints.Pattern;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -19,7 +20,11 @@ public class UpdateUserParam {
   @Email(message = "is invalid")
   private String email = "";
 
-  @Builder.Default private String password = "";
+  @Builder.Default
+  @Pattern(regexp = "^$|[\\s\\S]{8,}", message = "is too short (minimum is 8 characters)")
+  @Pattern(regexp = "^$|[\\s\\S]*\\S[\\s\\S]*", message = "can't be blank")
+  private String password = "";
+
   @Builder.Default private String username = "";
   @Builder.Default private String bio = "";
   @Builder.Default private String image = "";
