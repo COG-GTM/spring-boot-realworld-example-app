@@ -133,5 +133,22 @@ public class MyBatisArticleRepositoryTest extends DbTestBase {
     Assertions.assertEquals(
         Arrays.asList("go", "java"),
         tagReadService.all().stream().sorted().collect(Collectors.toList()));
+    Assertions.assertEquals(
+        Arrays.asList("go"),
+        articleRepository.findById(article.getId()).get().getTags().stream()
+            .map(Tag::getName)
+            .collect(Collectors.toList()));
+  }
+
+  @Test
+  public void should_remove_unused_tags_when_article_is_deleted() {
+    articleRepository.save(article);
+    Article sharing =
+        new Article("sharing", "desc", "body", Arrays.asList("java"), article.getUserId());
+    articleRepository.save(sharing);
+
+    articleRepository.remove(article);
+
+    Assertions.assertEquals(Arrays.asList("java"), tagReadService.all());
   }
 }
