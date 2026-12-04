@@ -329,4 +329,33 @@ public class ArticleApiTest extends TestWithCurrentUser {
     assertTrue(captor.getValue().isTagListPresent());
     assertEquals(Arrays.asList("go", "rust"), captor.getValue().getTagList());
   }
+
+  @Test
+  public void should_pass_empty_tag_list_to_command_service_when_update_article() throws Exception {
+    Article article =
+        new Article(
+            "old title", "old description", "old body", Arrays.asList("java"), user.getId());
+    ArticleData articleData = TestHelper.getArticleDataFromArticleAndUser(article, user);
+    HashMap<String, Object> updateParam = prepareUpdateParam("", "", "");
+    ((Map<String, Object>) updateParam.get("article")).put("tagList", Arrays.asList());
+
+    when(articleRepository.findBySlug(eq(article.getSlug()))).thenReturn(Optional.of(article));
+    when(articleCommandService.updateArticle(eq(article), any())).thenReturn(article);
+    when(articleQueryService.findBySlug(eq(article.getSlug()), eq(user)))
+        .thenReturn(Optional.of(articleData));
+
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(updateParam)
+        .when()
+        .put("/articles/{slug}", article.getSlug())
+        .then()
+        .statusCode(200);
+
+    ArgumentCaptor<UpdateArticleParam> captor = ArgumentCaptor.forClass(UpdateArticleParam.class);
+    verify(articleCommandService).updateArticle(eq(article), captor.capture());
+    assertTrue(captor.getValue().isTagListPresent());
+    assertTrue(captor.getValue().getTagList().isEmpty());
+  }
 }
