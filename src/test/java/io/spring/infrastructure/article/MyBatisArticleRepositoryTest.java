@@ -123,10 +123,15 @@ public class MyBatisArticleRepositoryTest extends DbTestBase {
   @Test
   public void should_remove_tags_no_longer_used_by_any_article() {
     articleRepository.save(article);
+    Article sharing =
+        new Article("sharing", "desc", "body", Arrays.asList("java"), article.getUserId());
+    articleRepository.save(sharing);
 
     article.update("", "", "", Arrays.asList("go"));
     articleRepository.save(article);
 
-    Assertions.assertEquals(Arrays.asList("go"), tagReadService.all());
+    Assertions.assertEquals(
+        Arrays.asList("go", "java"),
+        tagReadService.all().stream().sorted().collect(Collectors.toList()));
   }
 }
