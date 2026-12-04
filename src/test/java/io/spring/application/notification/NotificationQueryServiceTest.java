@@ -133,4 +133,32 @@ public class NotificationQueryServiceTest extends DbTestBase {
     Assertions.assertEquals(1, notificationQueryService.countUnread(author));
     Assertions.assertEquals(0, notificationQueryService.countUnread(actor));
   }
+
+  @Test
+  public void should_return_empty_page_when_recipient_has_no_notifications() {
+    CursorPager<NotificationData> page =
+        notificationQueryService.findByRecipient(
+            author, new CursorPageParameter<>(null, 20, Direction.NEXT));
+    Assertions.assertTrue(page.getData().isEmpty());
+    Assertions.assertFalse(page.hasNext());
+    Assertions.assertNull(page.getStartCursor());
+  }
+
+  @Test
+  public void should_return_empty_when_notification_not_found() {
+    Assertions.assertFalse(notificationQueryService.findById("missing", author).isPresent());
+  }
+
+  @Test
+  public void should_keep_notification_without_article_after_article_deleted() {
+    Notification notification =
+        new Notification(author.getId(), actor.getId(), NotificationType.COMMENT, article.getId());
+    notificationRepository.save(notification);
+    articleRepository.remove(article);
+
+    NotificationData data = notificationQueryService.findById(notification.getId(), author).get();
+    Assertions.assertEquals(NotificationType.COMMENT, data.getType());
+    Assertions.assertNull(data.getArticle());
+    Assertions.assertEquals(1, notificationQueryService.countUnread(author));
+  }
 }

@@ -6,6 +6,7 @@ import io.spring.core.notification.NotificationType;
 import io.spring.infrastructure.DbTestBase;
 import io.spring.infrastructure.repository.MyBatisNotificationRepository;
 import java.util.Optional;
+import org.joda.time.DateTime;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,5 +83,26 @@ public class MyBatisNotificationRepositoryTest extends DbTestBase {
     notificationRepository.remove(notification);
 
     Assertions.assertFalse(notificationRepository.findById(notification.getId()).isPresent());
+  }
+
+  @Test
+  public void should_not_overwrite_read_at_of_already_read_notification() {
+    Notification notification =
+        new Notification("recipient", "actor", NotificationType.FOLLOW, null);
+    notificationRepository.save(notification);
+    Notification staleCopy = notificationRepository.findById(notification.getId()).get();
+    notificationRepository.markAllRead("recipient");
+    DateTime firstReadAt = notificationRepository.findById(notification.getId()).get().getReadAt();
+
+    notificationRepository.markRead(staleCopy);
+
+    Assertions.assertEquals(
+        firstReadAt.getMillis(),
+        notificationRepository.findById(notification.getId()).get().getReadAt().getMillis());
+  }
+
+  @Test
+  public void should_return_zero_when_no_unread_notifications() {
+    Assertions.assertEquals(0, notificationRepository.markAllRead("nobody"));
   }
 }
