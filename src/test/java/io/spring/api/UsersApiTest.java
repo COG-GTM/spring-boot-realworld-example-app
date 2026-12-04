@@ -2,6 +2,7 @@ package io.spring.api;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static org.hamcrest.core.IsEqual.equalTo;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -64,8 +65,8 @@ public class UsersApiTest {
     String username = "johnjacob";
 
     when(jwtService.toToken(any())).thenReturn("123");
-    User user = new User(email, username, "123", "", defaultAvatar);
-    UserData userData = new UserData(user.getId(), email, username, "", defaultAvatar);
+    User user = new User(email, username, "123", null, null);
+    UserData userData = new UserData(user.getId(), email, username, null, null);
     when(userReadService.findById(any())).thenReturn(userData);
 
     when(userService.createUser(any())).thenReturn(user);
@@ -84,8 +85,8 @@ public class UsersApiTest {
         .statusCode(201)
         .body("user.email", equalTo(email))
         .body("user.username", equalTo(username))
-        .body("user.bio", equalTo(""))
-        .body("user.image", equalTo(defaultAvatar))
+        .body("user.bio", nullValue())
+        .body("user.image", nullValue())
         .body("user.token", equalTo("123"));
 
     verify(userService).createUser(any());
