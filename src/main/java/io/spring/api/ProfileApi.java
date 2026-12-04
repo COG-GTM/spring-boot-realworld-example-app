@@ -31,7 +31,7 @@ public class ProfileApi {
     return profileQueryService
         .findByUsername(username, user)
         .map(this::profileResponse)
-        .orElseThrow(ResourceNotFoundException::new);
+        .orElseThrow(() -> new ResourceNotFoundException("profile"));
   }
 
   @PostMapping(path = "follow")
@@ -45,7 +45,7 @@ public class ProfileApi {
               userRepository.saveRelation(followRelation);
               return profileResponse(profileQueryService.findByUsername(username, user).get());
             })
-        .orElseThrow(ResourceNotFoundException::new);
+        .orElseThrow(() -> new ResourceNotFoundException("profile"));
   }
 
   @DeleteMapping(path = "follow")
@@ -61,9 +61,9 @@ public class ProfileApi {
                 userRepository.removeRelation(relation);
                 return profileResponse(profileQueryService.findByUsername(username, user).get());
               })
-          .orElseThrow(ResourceNotFoundException::new);
+          .orElseThrow(() -> new ResourceNotFoundException("profile"));
     } else {
-      throw new ResourceNotFoundException();
+      throw new ResourceNotFoundException("profile");
     }
   }
 

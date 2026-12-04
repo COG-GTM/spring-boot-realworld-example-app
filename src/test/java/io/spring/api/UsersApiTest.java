@@ -107,7 +107,7 @@ public class UsersApiTest {
         .prettyPeek()
         .then()
         .statusCode(422)
-        .body("errors.username[0]", equalTo("can't be empty"));
+        .body("errors.username[0]", equalTo("can't be blank"));
   }
 
   @Test
@@ -125,7 +125,7 @@ public class UsersApiTest {
         .prettyPeek()
         .then()
         .statusCode(422)
-        .body("errors.email[0]", equalTo("should be an email"));
+        .body("errors.email[0]", equalTo("is invalid"));
   }
 
   @Test
@@ -146,8 +146,8 @@ public class UsersApiTest {
         .post("/users")
         .prettyPeek()
         .then()
-        .statusCode(422)
-        .body("errors.username[0]", equalTo("duplicated username"));
+        .statusCode(409)
+        .body("errors.username[0]", equalTo("has already been taken"));
   }
 
   @Test
@@ -168,8 +168,8 @@ public class UsersApiTest {
         .when()
         .post("/users")
         .then()
-        .statusCode(422)
-        .body("errors.email[0]", equalTo("duplicated email"));
+        .statusCode(409)
+        .body("errors.email[0]", equalTo("has already been taken"));
   }
 
   private HashMap<String, Object> prepareRegisterParameter(
@@ -265,7 +265,7 @@ public class UsersApiTest {
         .post("/users/login")
         .prettyPeek()
         .then()
-        .statusCode(422)
-        .body("message", equalTo("invalid email or password"));
+        .statusCode(401)
+        .body("errors.credentials[0]", equalTo("invalid"));
   }
 }

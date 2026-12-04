@@ -70,10 +70,10 @@ public class UsersApi {
 @JsonRootName("user")
 @NoArgsConstructor
 class LoginParam {
-  @NotBlank(message = "can't be empty")
-  @Email(message = "should be an email")
+  @NotBlank(message = "can't be blank")
+  @Email(message = "is invalid")
   private String email;
 
-  @NotBlank(message = "can't be empty")
+  @NotBlank(message = "can't be blank")
   private String password;
 }

@@ -1,10 +1,14 @@
 package io.spring.api.exception;
 
+import static org.springframework.http.HttpStatus.CONFLICT;
+import static org.springframework.http.HttpStatus.FORBIDDEN;
+import static org.springframework.http.HttpStatus.NOT_FOUND;
+import static org.springframework.http.HttpStatus.UNAUTHORIZED;
 import static org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY;
 
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import javax.validation.ConstraintViolation;
@@ -15,14 +19,13 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.ResponseBody;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 @RestControllerAdvice
 public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
+  private static final String CONFLICT_MESSAGE = "has already been taken";
 
   @ExceptionHandler({InvalidRequestException.class})
   public ResponseEntity<Object> handleInvalidRequest(RuntimeException e, WebRequest request) {
@@ -44,19 +47,39 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
     HttpHeaders headers = new HttpHeaders();
     headers.setContentType(MediaType.APPLICATION_JSON);
 
-    return handleExceptionInternal(e, error, headers, UNPROCESSABLE_ENTITY, request);
+    return handleExceptionInternal(e, error, headers, statusOf(errorResources), request);
   }
 
   @ExceptionHandler(InvalidAuthenticationException.class)
   public ResponseEntity<Object> handleInvalidAuthentication(
       InvalidAuthenticationException e, WebRequest request) {
-    return ResponseEntity.status(UNPROCESSABLE_ENTITY)
+    return errorResponse(UNAUTHORIZED, "credentials", "invalid");
+  }
+
+  @ExceptionHandler(ResourceNotFoundException.class)
+  public ResponseEntity<Object> handleResourceNotFound(
+      ResourceNotFoundException e, WebRequest request) {
+    return errorResponse(NOT_FOUND, e.getResource(), "not found");
+  }
+
+  @ExceptionHandler(NoAuthorizationException.class)
+  public ResponseEntity<Object> handleNoAuthorization(
+      NoAuthorizationException e, WebRequest request) {
+    return errorResponse(FORBIDDEN, e.getResource(), "forbidden");
+  }
+
+  private ResponseEntity<Object> errorResponse(HttpStatus status, String field, String message) {
+    return ResponseEntity.status(status)
+        .contentType(MediaType.APPLICATION_JSON)
         .body(
-            new HashMap<String, Object>() {
-              {
-                put("message", e.getMessage());
-              }
-            });
+            new ErrorResource(
+                Collections.singletonList(new FieldErrorResource(null, field, null, message))));
+  }
+
+  private HttpStatus statusOf(List<FieldErrorResource> errors) {
+    boolean conflict =
+        errors.stream().anyMatch(error -> CONFLICT_MESSAGE.equals(error.getMessage()));
+    return conflict ? CONFLICT : UNPROCESSABLE_ENTITY;
   }
 
   @Override
@@ -76,13 +99,11 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
                         fieldError.getDefaultMessage()))
             .collect(Collectors.toList());
 
-    return ResponseEntity.status(UNPROCESSABLE_ENTITY).body(new ErrorResource(errorResources));
+    return ResponseEntity.status(statusOf(errorResources)).body(new ErrorResource(errorResources));
   }
 
   @ExceptionHandler({ConstraintViolationException.class})
-  @ResponseStatus(UNPROCESSABLE_ENTITY)
-  @ResponseBody
-  public ErrorResource handleConstraintViolation(
+  public ResponseEntity<Object> handleConstraintViolation(
       ConstraintViolationException ex, WebRequest request) {
     List<FieldErrorResource> errors = new ArrayList<>();
     for (ConstraintViolation<?> violation : ex.getConstraintViolations()) {
@@ -95,7 +116,7 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
       errors.add(fieldErrorResource);
     }
 
-    return new ErrorResource(errors);
+    return ResponseEntity.status(statusOf(errors)).body(new ErrorResource(errors));
   }
 
   private String getParam(String s) {

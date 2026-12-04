@@ -1,5 +1,6 @@
 package io.spring.application.user;
 
+import io.spring.Util;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import java.lang.annotation.Retention;
@@ -9,7 +10,6 @@ import javax.validation.ConstraintValidator;
 import javax.validation.ConstraintValidatorContext;
 import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.annotation.Validated;
@@ -18,16 +18,11 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 public class UserService {
   private UserRepository userRepository;
-  private String defaultImage;
   private PasswordEncoder passwordEncoder;
 
   @Autowired
-  public UserService(
-      UserRepository userRepository,
-      @Value("${image.default}") String defaultImage,
-      PasswordEncoder passwordEncoder) {
+  public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
     this.userRepository = userRepository;
-    this.defaultImage = defaultImage;
     this.passwordEncoder = passwordEncoder;
   }
 
@@ -37,8 +32,8 @@ public class UserService {
             registerParam.getEmail(),
             registerParam.getUsername(),
             passwordEncoder.encode(registerParam.getPassword()),
-            "",
-            defaultImage);
+            null,
+            null);
     userRepository.save(user);
     return user;
   }
@@ -50,8 +45,12 @@ public class UserService {
         updateUserParam.getEmail(),
         updateUserParam.getUsername(),
         updateUserParam.getPassword(),
-        updateUserParam.getBio(),
-        updateUserParam.getImage());
+        Util.isEmpty(updateUserParam.getBio())
+            ? (updateUserParam.isBioPresent() ? null : user.getBio())
+            : updateUserParam.getBio(),
+        Util.isEmpty(updateUserParam.getImage())
+            ? (updateUserParam.isImagePresent() ? null : user.getImage())
+            : updateUserParam.getImage());
     userRepository.save(user);
   }
 }
@@ -90,13 +89,13 @@ class UpdateUserValidator implements ConstraintValidator<UpdateUserConstraint, U
       context.disableDefaultConstraintViolation();
       if (!isEmailValid) {
         context
-            .buildConstraintViolationWithTemplate("email already exist")
+            .buildConstraintViolationWithTemplate("has already been taken")
             .addPropertyNode("email")
             .addConstraintViolation();
       }
       if (!isUsernameValid) {
         context
-            .buildConstraintViolationWithTemplate("username already exist")
+            .buildConstraintViolationWithTemplate("has already been taken")
             .addPropertyNode("username")
             .addConstraintViolation();
       }

@@ -39,10 +39,12 @@
     <select id="findById" resultMap="transfer.data.articleData">
         <include refid="selectArticleData"/>
         where A.id = #{id}
+        order by T.name
     </select>
     <select id="findBySlug" resultMap="transfer.data.articleData">
         <include refid="selectArticleData"/>
         where A.slug = #{slug}
+        order by T.name
     </select>
     <select id="queryArticles" resultMap="articleId">
         <include refid="selectArticleIds" />
@@ -88,7 +90,7 @@
         <foreach index="index" collection="articleIds" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
-        order by A.created_at desc
+        order by A.created_at desc, T.name
     </select>
     <select id="findArticlesOfAuthors" resultMap="transfer.data.articleData">
         <include refid="selectArticleData"/>
@@ -96,6 +98,7 @@
         <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
+        order by A.created_at desc, T.name
         limit #{page.offset}, #{page.limit}
     </select>
     <select id="countFeedSize" resultType="java.lang.Integer">

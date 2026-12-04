@@ -15,11 +15,42 @@ import lombok.NoArgsConstructor;
 public class UpdateUserParam {
 
   @Builder.Default
-  @Email(message = "should be an email")
+  @Email(message = "is invalid")
   private String email = "";
 
   @Builder.Default private String password = "";
   @Builder.Default private String username = "";
   @Builder.Default private String bio = "";
   @Builder.Default private String image = "";
+
+  private boolean emailPresent;
+  private boolean passwordPresent;
+  private boolean usernamePresent;
+  private boolean bioPresent;
+  private boolean imagePresent;
+
+  public void setEmail(String email) {
+    this.email = email;
+    this.emailPresent = true;
+  }
+
+  public void setPassword(String password) {
+    this.password = password;
+    this.passwordPresent = true;
+  }
+
+  public void setUsername(String username) {
+    this.username = username;
+    this.usernamePresent = true;
+  }
+
+  public void setBio(String bio) {
+    this.bio = bio;
+    this.bioPresent = true;
+  }
+
+  public void setImage(String image) {
+    this.image = image;
+    this.imagePresent = true;
+  }
 }

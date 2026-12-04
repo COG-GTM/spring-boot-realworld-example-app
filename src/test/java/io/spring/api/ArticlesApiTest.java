@@ -83,7 +83,7 @@ public class ArticlesApiTest extends TestWithCurrentUser {
         .when()
         .post("/articles")
         .then()
-        .statusCode(200)
+        .statusCode(201)
         .body("article.title", equalTo(title))
         .body("article.favorited", equalTo(false))
         .body("article.body", equalTo(body))
@@ -111,46 +111,7 @@ public class ArticlesApiTest extends TestWithCurrentUser {
         .prettyPeek()
         .then()
         .statusCode(422)
-        .body("errors.body[0]", equalTo("can't be empty"));
-  }
-
-  @Test
-  public void should_get_error_message_with_duplicated_title() {
-    String title = "How to train your dragon";
-    String slug = "how-to-train-your-dragon";
-    String description = "Ever wonder how?";
-    String body = "You have to believe";
-    String[] tagList = {"reactjs", "angularjs", "dragons"};
-    Map<String, Object> param = prepareParam(title, description, body, asList(tagList));
-
-    ArticleData articleData =
-        new ArticleData(
-            "123",
-            slug,
-            title,
-            description,
-            body,
-            false,
-            0,
-            new DateTime(),
-            new DateTime(),
-            asList(tagList),
-            new ProfileData("userid", user.getUsername(), user.getBio(), user.getImage(), false));
-
-    when(articleQueryService.findBySlug(eq(Article.toSlug(title)), any()))
-        .thenReturn(Optional.of(articleData));
-
-    when(articleQueryService.findById(any(), any())).thenReturn(Optional.of(articleData));
-
-    given()
-        .contentType("application/json")
-        .header("Authorization", "Token " + token)
-        .body(param)
-        .when()
-        .post("/articles")
-        .prettyPeek()
-        .then()
-        .statusCode(422);
+        .body("errors.body[0]", equalTo("can't be blank"));
   }
 
   private HashMap<String, Object> prepareParam(

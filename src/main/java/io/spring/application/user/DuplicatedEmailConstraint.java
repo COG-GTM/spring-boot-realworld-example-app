@@ -8,7 +8,7 @@ import javax.validation.Payload;
 @Constraint(validatedBy = DuplicatedEmailValidator.class)
 @Retention(RetentionPolicy.RUNTIME)
 public @interface DuplicatedEmailConstraint {
-  String message() default "duplicated email";
+  String message() default "has already been taken";
 
   Class<?>[] groups() default {};
 

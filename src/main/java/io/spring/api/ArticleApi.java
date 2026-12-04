@@ -1,5 +1,6 @@
 package io.spring.api;
 
+import io.spring.api.exception.InvalidRequestException;
 import io.spring.api.exception.NoAuthorizationException;
 import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.ArticleQueryService;
@@ -16,6 +17,8 @@ import javax.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.BeanPropertyBindingResult;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -38,7 +41,7 @@ public class ArticleApi {
     return articleQueryService
         .findBySlug(slug, user)
         .map(articleData -> ResponseEntity.ok(articleResponse(articleData)))
-        .orElseThrow(ResourceNotFoundException::new);
+        .orElseThrow(() -> new ResourceNotFoundException("article"));
   }
 
   @PutMapping
@@ -46,12 +49,17 @@ public class ArticleApi {
       @PathVariable("slug") String slug,
       @AuthenticationPrincipal User user,
       @Valid @RequestBody UpdateArticleParam updateArticleParam) {
+    if (updateArticleParam.isTagListPresent() && updateArticleParam.getTagList() == null) {
+      BindingResult errors = new BeanPropertyBindingResult(updateArticleParam, "article");
+      errors.rejectValue("tagList", "NotNull", "can't be null");
+      throw new InvalidRequestException(errors);
+    }
     return articleRepository
         .findBySlug(slug)
         .map(
             article -> {
               if (!AuthorizationService.canWriteArticle(user, article)) {
-                throw new NoAuthorizationException();
+                throw new NoAuthorizationException("article");
               }
               Article updatedArticle =
                   articleCommandService.updateArticle(article, updateArticleParam);
@@ -59,7 +67,7 @@ public class ArticleApi {
                   articleResponse(
                       articleQueryService.findBySlug(updatedArticle.getSlug(), user).get()));
             })
-        .orElseThrow(ResourceNotFoundException::new);
+        .orElseThrow(() -> new ResourceNotFoundException("article"));
   }
 
   @DeleteMapping
@@ -70,12 +78,12 @@ public class ArticleApi {
         .map(
             article -> {
               if (!AuthorizationService.canWriteArticle(user, article)) {
-                throw new NoAuthorizationException();
+                throw new NoAuthorizationException("article");
               }
               articleRepository.remove(article);
               return ResponseEntity.noContent().build();
             })
-        .orElseThrow(ResourceNotFoundException::new);
+        .orElseThrow(() -> new ResourceNotFoundException("article"));
   }
 
   private Map<String, Object> articleResponse(ArticleData articleData) {

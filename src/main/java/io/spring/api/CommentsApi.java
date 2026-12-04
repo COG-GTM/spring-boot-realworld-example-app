@@ -43,7 +43,9 @@ public class CommentsApi {
       @AuthenticationPrincipal User user,
       @Valid @RequestBody NewCommentParam newCommentParam) {
     Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
+        articleRepository
+            .findBySlug(slug)
+            .orElseThrow(() -> new ResourceNotFoundException("article"));
     Comment comment = new Comment(newCommentParam.getBody(), user.getId(), article.getId());
     commentRepository.save(comment);
     return ResponseEntity.status(201)
@@ -54,7 +56,9 @@ public class CommentsApi {
   public ResponseEntity getComments(
       @PathVariable("slug") String slug, @AuthenticationPrincipal User user) {
     Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
+        articleRepository
+            .findBySlug(slug)
+            .orElseThrow(() -> new ResourceNotFoundException("article"));
     List<CommentData> comments = commentQueryService.findByArticleId(article.getId(), user);
     return ResponseEntity.ok(
         new HashMap<String, Object>() {
@@ -70,18 +74,20 @@ public class CommentsApi {
       @PathVariable("id") String commentId,
       @AuthenticationPrincipal User user) {
     Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
+        articleRepository
+            .findBySlug(slug)
+            .orElseThrow(() -> new ResourceNotFoundException("article"));
     return commentRepository
         .findById(article.getId(), commentId)
         .map(
             comment -> {
               if (!AuthorizationService.canWriteComment(user, article, comment)) {
-                throw new NoAuthorizationException();
+                throw new NoAuthorizationException("comment");
               }
               commentRepository.remove(comment);
               return ResponseEntity.noContent().build();
             })
-        .orElseThrow(ResourceNotFoundException::new);
+        .orElseThrow(() -> new ResourceNotFoundException("comment"));
   }
 
   private Map<String, Object> commentResponse(CommentData commentData) {
@@ -97,6 +103,6 @@ public class CommentsApi {
 @NoArgsConstructor
 @JsonRootName("comment")
 class NewCommentParam {
-  @NotBlank(message = "can't be empty")
+  @NotBlank(message = "can't be blank")
   private String body;
 }

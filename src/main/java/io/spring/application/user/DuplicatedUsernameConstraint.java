@@ -8,7 +8,7 @@ import javax.validation.Payload;
 @Constraint(validatedBy = DuplicatedUsernameValidator.class)
 @Retention(RetentionPolicy.RUNTIME)
 @interface DuplicatedUsernameConstraint {
-  String message() default "duplicated username";
+  String message() default "has already been taken";
 
   Class<?>[] groups() default {};
 

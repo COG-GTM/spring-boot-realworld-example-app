@@ -23,6 +23,7 @@ public class ArticleCommandService {
             newArticleParam.getBody(),
             newArticleParam.getTagList(),
             creator.getId());
+    article.ensureUniqueSlug(slug -> articleRepository.findBySlug(slug).isPresent());
     articleRepository.save(article);
     return article;
   }
@@ -31,7 +32,14 @@ public class ArticleCommandService {
     article.update(
         updateArticleParam.getTitle(),
         updateArticleParam.getDescription(),
-        updateArticleParam.getBody());
+        updateArticleParam.getBody(),
+        updateArticleParam.getTagList());
+    article.ensureUniqueSlug(
+        slug ->
+            articleRepository
+                .findBySlug(slug)
+                .filter(existing -> !existing.getId().equals(article.getId()))
+                .isPresent());
     articleRepository.save(article);
     return article;
   }

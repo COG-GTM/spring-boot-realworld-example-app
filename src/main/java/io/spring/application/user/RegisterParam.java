@@ -12,15 +12,15 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 public class RegisterParam {
-  @NotBlank(message = "can't be empty")
-  @Email(message = "should be an email")
+  @NotBlank(message = "can't be blank")
+  @Email(message = "is invalid")
   @DuplicatedEmailConstraint
   private String email;
 
-  @NotBlank(message = "can't be empty")
+  @NotBlank(message = "can't be blank")
   @DuplicatedUsernameConstraint
   private String username;
 
-  @NotBlank(message = "can't be empty")
+  @NotBlank(message = "can't be blank")
   private String password;
 }
