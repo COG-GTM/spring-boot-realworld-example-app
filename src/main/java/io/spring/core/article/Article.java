@@ -60,7 +60,9 @@ public class Article {
 
   public void update(String title, String description, String body, List<String> tagList) {
     if (tagList != null) {
-      this.tags = new LinkedHashSet<>(tagList).stream().filter(Objects::nonNull).map(Tag::new).collect(toList());
+      this.tags =
+          new LinkedHashSet<>(tagList)
+              .stream().filter(Objects::nonNull).map(Tag::new).collect(toList());
       this.updatedAt = new DateTime();
     }
     if (!Util.isEmpty(title) && !title.equals(this.title)) {
