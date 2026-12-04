@@ -4,6 +4,7 @@ import io.spring.core.notification.Notification;
 import io.spring.core.notification.NotificationRepository;
 import io.spring.core.notification.NotificationType;
 import io.spring.infrastructure.DbTestBase;
+import io.spring.infrastructure.mybatis.mapper.NotificationMapper;
 import io.spring.infrastructure.repository.MyBatisNotificationRepository;
 import java.util.Optional;
 import org.joda.time.DateTime;
@@ -15,6 +16,7 @@ import org.springframework.context.annotation.Import;
 @Import({MyBatisNotificationRepository.class})
 public class MyBatisNotificationRepositoryTest extends DbTestBase {
   @Autowired private NotificationRepository notificationRepository;
+  @Autowired private NotificationMapper notificationMapper;
 
   @Test
   public void should_create_and_fetch_notification_success() {
@@ -91,8 +93,8 @@ public class MyBatisNotificationRepositoryTest extends DbTestBase {
         new Notification("recipient", "actor", NotificationType.FOLLOW, null);
     notificationRepository.save(notification);
     Notification staleCopy = notificationRepository.findById(notification.getId()).get();
-    notificationRepository.markAllRead("recipient");
-    DateTime firstReadAt = notificationRepository.findById(notification.getId()).get().getReadAt();
+    DateTime firstReadAt = new DateTime().minusDays(1);
+    notificationMapper.markRead(notification.getId(), firstReadAt);
 
     notificationRepository.markRead(staleCopy);
 
