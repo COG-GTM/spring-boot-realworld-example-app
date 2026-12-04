@@ -16,6 +16,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public class ArticleCommandServiceTest {
   private ArticleRepository articleRepository;
@@ -57,7 +58,9 @@ public class ArticleCommandServiceTest {
   @Test
   public void should_keep_slug_when_update_matches_own_slug() {
     Article article = new Article("How to train", "desc", "body", Arrays.asList(), user.getId());
-    when(articleRepository.findBySlug(eq("how-to-train"))).thenReturn(Optional.of(article));
+    Article loaded = new Article("How to train", "desc", "body", Arrays.asList(), user.getId());
+    ReflectionTestUtils.setField(loaded, "id", article.getId());
+    when(articleRepository.findBySlug(eq("how-to-train"))).thenReturn(Optional.of(loaded));
 
     articleCommandService.updateArticle(
         article, new UpdateArticleParam("How to train", "new body", ""));
