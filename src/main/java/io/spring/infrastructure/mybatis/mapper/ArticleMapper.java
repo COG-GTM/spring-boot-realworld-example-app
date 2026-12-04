@@ -19,6 +19,8 @@ public interface ArticleMapper {
 
   void deleteArticleTagRelations(@Param("articleId") String articleId);
 
+  void deleteOrphanTags();
+
   Article findBySlug(@Param("slug") String slug);
 
   void update(@Param("article") Article article);

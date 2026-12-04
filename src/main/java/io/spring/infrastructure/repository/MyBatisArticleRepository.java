@@ -25,6 +25,7 @@ public class MyBatisArticleRepository implements ArticleRepository {
       articleMapper.update(article);
       articleMapper.deleteArticleTagRelations(article.getId());
       saveTags(article);
+      articleMapper.deleteOrphanTags();
     }
   }
 
@@ -59,5 +60,7 @@ public class MyBatisArticleRepository implements ArticleRepository {
   @Override
   public void remove(Article article) {
     articleMapper.delete(article.getId());
+    articleMapper.deleteArticleTagRelations(article.getId());
+    articleMapper.deleteOrphanTags();
   }
 }

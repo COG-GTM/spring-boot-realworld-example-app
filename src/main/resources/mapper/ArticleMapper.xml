@@ -33,6 +33,9 @@
     <delete id="deleteArticleTagRelations">
         delete from article_tags where article_id = #{articleId}
     </delete>
+    <delete id="deleteOrphanTags">
+        delete from tags where id not in (select tag_id from article_tags)
+    </delete>
     <delete id="delete">
         delete from articles where id = #{id}
     </delete>
