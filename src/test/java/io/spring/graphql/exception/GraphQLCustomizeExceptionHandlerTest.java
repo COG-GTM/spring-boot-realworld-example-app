@@ -13,19 +13,24 @@ import graphql.language.SourceLocation;
 import io.spring.api.exception.InvalidAuthenticationException;
 import io.spring.graphql.types.Error;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Valid;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
+import jakarta.validation.ValidatorFactory;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class GraphQLCustomizeExceptionHandlerTest {
+  private static ValidatorFactory validatorFactory;
+  private static Validator validator;
   private GraphQLCustomizeExceptionHandler handler;
-  private Validator validator;
   private DataFetcherExceptionHandlerParameters parameters;
 
   static class Input {
@@ -41,10 +46,24 @@ public class GraphQLCustomizeExceptionHandlerTest {
     }
   }
 
+  static class InputService {
+    public void create(@Valid Input input) {}
+  }
+
+  @BeforeAll
+  public static void initValidator() {
+    validatorFactory = Validation.buildDefaultValidatorFactory();
+    validator = validatorFactory.getValidator();
+  }
+
+  @AfterAll
+  public static void closeValidator() {
+    validatorFactory.close();
+  }
+
   @BeforeEach
   public void setUp() {
     handler = new GraphQLCustomizeExceptionHandler();
-    validator = Validation.buildDefaultValidatorFactory().getValidator();
     parameters = mock(DataFetcherExceptionHandlerParameters.class);
     when(parameters.getPath()).thenReturn(ResultPath.parse("/createUser"));
     when(parameters.getSourceLocation()).thenReturn(new SourceLocation(1, 1));
@@ -76,6 +95,24 @@ public class GraphQLCustomizeExceptionHandlerTest {
     assertEquals("BAD_REQUEST", extensions.get("errorType"));
     assertEquals(List.of("can't be empty"), extensions.get("username"));
     assertEquals(List.of("should be an email"), extensions.get("email"));
+  }
+
+  @Test
+  public void should_strip_method_and_parameter_prefix_from_violation_path() throws Exception {
+    ConstraintViolationException cve =
+        new ConstraintViolationException(
+            validator
+                .forExecutables()
+                .validateParameters(
+                    new InputService(),
+                    InputService.class.getMethod("create", Input.class),
+                    new Object[] {new Input("", "valid@email.com")}));
+    when(parameters.getException()).thenReturn(cve);
+
+    DataFetcherExceptionHandlerResult result = handler.handleException(parameters).get();
+
+    Map<String, Object> extensions = result.getErrors().get(0).getExtensions();
+    assertEquals(List.of("can't be empty"), extensions.get("username"));
   }
 
   @Test
