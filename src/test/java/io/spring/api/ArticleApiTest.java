@@ -302,6 +302,24 @@ public class ArticleApiTest extends TestWithCurrentUser {
   }
 
   @Test
+  public void should_get_422_if_tag_list_is_null_and_request_sets_tag_list_present()
+      throws Exception {
+    HashMap<String, Object> updateParam = prepareUpdateParam("title", "body", "description");
+    ((Map<String, Object>) updateParam.get("article")).put("tagList", null);
+    ((Map<String, Object>) updateParam.get("article")).put("tagListPresent", false);
+
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(updateParam)
+        .when()
+        .put("/articles/{slug}", "title")
+        .then()
+        .statusCode(422)
+        .body("errors.tagList[0]", equalTo("can't be null"));
+  }
+
+  @Test
   public void should_pass_tag_list_to_command_service_when_update_article() throws Exception {
     Article article =
         new Article(
