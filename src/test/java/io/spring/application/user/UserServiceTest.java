@@ -52,8 +52,15 @@ public class UserServiceTest {
   }
 
   @Test
-  public void should_keep_bio_and_image_when_built_without_them() {
-    UpdateUserParam param = UpdateUserParam.builder().email("new@example.com").build();
+  public void should_keep_bio_and_image_when_built_with_null_fields() {
+    UpdateUserParam param =
+        UpdateUserParam.builder()
+            .email("new@example.com")
+            .username(null)
+            .password(null)
+            .bio(null)
+            .image(null)
+            .build();
 
     userService.updateUser(new UpdateUserCommand(user, param));
 
