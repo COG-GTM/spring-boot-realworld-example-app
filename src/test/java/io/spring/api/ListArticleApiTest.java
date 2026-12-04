@@ -5,6 +5,7 @@ import static io.spring.TestHelper.articleDataFixture;
 import static java.util.Arrays.asList;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -51,7 +52,13 @@ public class ListArticleApiTest extends TestWithCurrentUser {
     when(articleQueryService.findRecentArticles(
             eq(null), eq(null), eq(null), eq(new Page(0, 20)), eq(null)))
         .thenReturn(articleDataList);
-    RestAssuredMockMvc.when().get("/articles").prettyPeek().then().statusCode(200);
+    RestAssuredMockMvc.when()
+        .get("/articles")
+        .prettyPeek()
+        .then()
+        .statusCode(200)
+        .body("articles[0].slug", notNullValue())
+        .body("articles[0]", not(hasKey("body")));
   }
 
   @Test
@@ -73,7 +80,9 @@ public class ListArticleApiTest extends TestWithCurrentUser {
         .get("/articles/feed")
         .prettyPeek()
         .then()
-        .statusCode(200);
+        .statusCode(200)
+        .body("articles[0].slug", notNullValue())
+        .body("articles[0]", not(hasKey("body")));
   }
 
   @Test

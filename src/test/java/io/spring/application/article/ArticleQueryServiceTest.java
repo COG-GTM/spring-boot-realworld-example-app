@@ -226,6 +226,10 @@ public class ArticleQueryServiceTest extends DbTestBase {
     Assertions.assertEquals(anotherUserFeed.getCount(), 1);
     ArticleData articleData = anotherUserFeed.getArticleDatas().get(0);
     Assertions.assertTrue(articleData.getProfileData().isFollowing());
+
+    ArticleDataList pastLastPage = queryService.findUserFeed(anotherUser, new Page(1, 10));
+    Assertions.assertEquals(pastLastPage.getCount(), 1);
+    Assertions.assertTrue(pastLastPage.getArticleDatas().isEmpty());
   }
 
   @Test

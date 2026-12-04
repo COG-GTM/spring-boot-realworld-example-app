@@ -30,6 +30,6 @@ public class ArticleData implements io.spring.application.Node {
   @Override
   @JsonIgnore
   public DateTimeCursor getCursor() {
-    return new DateTimeCursor(updatedAt);
+    return new DateTimeCursor(createdAt);
   }
 }

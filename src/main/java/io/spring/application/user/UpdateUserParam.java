@@ -1,5 +1,6 @@
 package io.spring.application.user;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonRootName;
 import javax.validation.constraints.Email;
 import lombok.AllArgsConstructor;
@@ -23,11 +24,11 @@ public class UpdateUserParam {
   @Builder.Default private String bio = "";
   @Builder.Default private String image = "";
 
-  private boolean emailPresent;
-  private boolean passwordPresent;
-  private boolean usernamePresent;
-  private boolean bioPresent;
-  private boolean imagePresent;
+  @JsonIgnore private boolean emailPresent;
+  @JsonIgnore private boolean passwordPresent;
+  @JsonIgnore private boolean usernamePresent;
+  @JsonIgnore private boolean bioPresent;
+  @JsonIgnore private boolean imagePresent;
 
   public void setEmail(String email) {
     this.email = email;

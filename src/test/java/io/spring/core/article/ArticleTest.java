@@ -55,7 +55,7 @@ public class ArticleTest {
   @Test
   public void should_replace_tags_on_update() {
     Article article = new Article("title", "desc", "body", Arrays.asList("java"), "123");
-    article.update("", "", "", Arrays.asList("go", "go", "rust"));
+    article.update("", "", "", Arrays.asList("go", null, "go", "rust"));
     assertThat(article.getTags().size(), is(2));
     assertThat(article.getTags().get(0).getName(), is("go"));
   }
