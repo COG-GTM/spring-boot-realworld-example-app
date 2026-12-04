@@ -306,6 +306,7 @@ public class ArticleQueryServiceTest extends DbTestBase {
             user);
     Assertions.assertEquals(1, second.getData().size());
     Assertions.assertEquals(older.getId(), second.getData().get(0).getId());
+    Assertions.assertFalse(second.hasNext());
 
     CursorPager<ArticleData> third =
         queryService.findRecentArticlesWithCursor(
@@ -316,5 +317,46 @@ public class ArticleQueryServiceTest extends DbTestBase {
                 DateTimeCursor.parse(second.getEndCursor().toString()), 1, Direction.NEXT),
             user);
     Assertions.assertTrue(third.getData().isEmpty());
+  }
+
+  @Test
+  public void should_page_feed_by_created_at_after_older_article_is_edited() {
+    User follower = new User("follower@email.com", "follower", "123", "", "");
+    userRepository.save(follower);
+    userRepository.saveRelation(new FollowRelation(follower.getId(), user.getId()));
+    Article older =
+        new Article(
+            "older",
+            "desc",
+            "body",
+            Arrays.asList("go"),
+            user.getId(),
+            new DateTime().minusHours(1));
+    articleRepository.save(older);
+    older.update("", "", "edited body", null);
+    articleRepository.save(older);
+
+    CursorPager<ArticleData> first =
+        queryService.findUserFeedWithCursor(
+            follower, new CursorPageParameter<>(null, 1, Direction.NEXT));
+    Assertions.assertEquals(article.getId(), first.getData().get(0).getId());
+    Assertions.assertTrue(first.hasNext());
+
+    CursorPager<ArticleData> second =
+        queryService.findUserFeedWithCursor(
+            follower,
+            new CursorPageParameter<DateTime>(
+                DateTimeCursor.parse(first.getEndCursor().toString()), 1, Direction.NEXT));
+    Assertions.assertEquals(1, second.getData().size());
+    Assertions.assertEquals(older.getId(), second.getData().get(0).getId());
+    Assertions.assertFalse(second.hasNext());
+
+    CursorPager<ArticleData> back =
+        queryService.findUserFeedWithCursor(
+            follower,
+            new CursorPageParameter<DateTime>(
+                DateTimeCursor.parse(second.getStartCursor().toString()), 1, Direction.PREV));
+    Assertions.assertEquals(1, back.getData().size());
+    Assertions.assertEquals(article.getId(), back.getData().get(0).getId());
   }
 }
