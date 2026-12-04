@@ -5,6 +5,8 @@ import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.core.IsEqual.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -26,6 +28,7 @@ import io.spring.core.article.ArticleRepository;
 import io.spring.core.user.User;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -122,6 +125,11 @@ public class ArticleApiTest extends TestWithCurrentUser {
         .then()
         .statusCode(200)
         .body("article.slug", equalTo(updatedArticleData.getSlug()));
+
+    ArgumentCaptor<UpdateArticleParam> captor = ArgumentCaptor.forClass(UpdateArticleParam.class);
+    verify(articleCommandService).updateArticle(eq(originalArticle), captor.capture());
+    assertFalse(captor.getValue().isTagListPresent());
+    assertNull(captor.getValue().getTagList());
   }
 
   @Test
@@ -305,8 +313,11 @@ public class ArticleApiTest extends TestWithCurrentUser {
   public void should_get_422_if_tag_list_is_null_and_request_sets_tag_list_present()
       throws Exception {
     HashMap<String, Object> updateParam = prepareUpdateParam("title", "body", "description");
-    ((Map<String, Object>) updateParam.get("article")).put("tagList", null);
-    ((Map<String, Object>) updateParam.get("article")).put("tagListPresent", false);
+    Map<String, Object> article =
+        new LinkedHashMap<>((Map<String, Object>) updateParam.get("article"));
+    article.put("tagList", null);
+    article.put("tagListPresent", false);
+    updateParam.put("article", article);
 
     given()
         .contentType("application/json")
