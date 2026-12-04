@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping(path = "/user")
 @AllArgsConstructor
 public class CurrentUserApi {
-  private static final int MIN_PASSWORD_LENGTH = 8;
 
   private UserQueryService userQueryService;
   private UserService userService;
@@ -56,10 +55,6 @@ public class CurrentUserApi {
     }
     if (updateUserParam.isPasswordPresent() && Util.isEmpty(updateUserParam.getPassword())) {
       errors.rejectValue("password", "NotBlank", "can't be blank");
-    } else if (updateUserParam.isPasswordPresent()
-        && updateUserParam.getPassword().length() < MIN_PASSWORD_LENGTH) {
-      errors.rejectValue(
-          "password", "Size", "is too short (minimum is " + MIN_PASSWORD_LENGTH + " characters)");
     }
     if (errors.hasErrors()) {
       throw new InvalidRequestException(errors);
