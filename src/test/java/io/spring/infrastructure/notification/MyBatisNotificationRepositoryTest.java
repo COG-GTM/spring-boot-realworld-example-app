@@ -4,8 +4,10 @@ import io.spring.core.notification.Notification;
 import io.spring.core.notification.NotificationRepository;
 import io.spring.core.notification.NotificationType;
 import io.spring.infrastructure.DbTestBase;
+import io.spring.infrastructure.mybatis.mapper.NotificationMapper;
 import io.spring.infrastructure.repository.MyBatisNotificationRepository;
 import java.util.Optional;
+import org.joda.time.DateTime;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +16,7 @@ import org.springframework.context.annotation.Import;
 @Import({MyBatisNotificationRepository.class})
 public class MyBatisNotificationRepositoryTest extends DbTestBase {
   @Autowired private NotificationRepository notificationRepository;
+  @Autowired private NotificationMapper notificationMapper;
 
   @Test
   public void should_create_and_fetch_notification_success() {
@@ -82,5 +85,26 @@ public class MyBatisNotificationRepositoryTest extends DbTestBase {
     notificationRepository.remove(notification);
 
     Assertions.assertFalse(notificationRepository.findById(notification.getId()).isPresent());
+  }
+
+  @Test
+  public void should_not_overwrite_read_at_of_already_read_notification() {
+    Notification notification =
+        new Notification("recipient", "actor", NotificationType.FOLLOW, null);
+    notificationRepository.save(notification);
+    Notification staleCopy = notificationRepository.findById(notification.getId()).get();
+    DateTime firstReadAt = new DateTime().minusDays(1);
+    notificationMapper.markRead(notification.getId(), firstReadAt);
+
+    notificationRepository.markRead(staleCopy);
+
+    Assertions.assertEquals(
+        firstReadAt.getMillis(),
+        notificationRepository.findById(notification.getId()).get().getReadAt().getMillis());
+  }
+
+  @Test
+  public void should_return_zero_when_no_unread_notifications() {
+    Assertions.assertEquals(0, notificationRepository.markAllRead("nobody"));
   }
 }
