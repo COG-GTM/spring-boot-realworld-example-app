@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.Map;
 import lombok.AllArgsConstructor;
 import org.joda.time.DateTime;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping(path = "/notifications")
@@ -38,10 +40,15 @@ public class NotificationsApi {
       @RequestParam(value = "after", required = false) String after,
       @RequestParam(value = "before", required = false) String before,
       @AuthenticationPrincipal User user) {
-    CursorPageParameter<DateTime> page =
-        before != null
-            ? new CursorPageParameter<>(DateTimeCursor.parse(before), limit, Direction.PREV)
-            : new CursorPageParameter<>(DateTimeCursor.parse(after), limit, Direction.NEXT);
+    CursorPageParameter<DateTime> page;
+    try {
+      page =
+          before != null
+              ? new CursorPageParameter<>(DateTimeCursor.parse(before), limit, Direction.PREV)
+              : new CursorPageParameter<>(DateTimeCursor.parse(after), limit, Direction.NEXT);
+    } catch (NumberFormatException e) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "invalid cursor");
+    }
     CursorPager<NotificationData> pager = notificationQueryService.findByRecipient(user, page);
     Map<String, Object> pageInfo = new HashMap<>();
     pageInfo.put("hasNext", pager.hasNext());

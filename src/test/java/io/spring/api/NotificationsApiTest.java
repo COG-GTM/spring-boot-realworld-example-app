@@ -111,6 +111,16 @@ public class NotificationsApiTest extends TestWithCurrentUser {
   }
 
   @Test
+  public void should_get_400_with_invalid_cursor() throws Exception {
+    given()
+        .header("Authorization", "Token " + token)
+        .when()
+        .get("/notifications?after=not-a-cursor")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
   public void should_get_401_without_login() throws Exception {
     RestAssuredMockMvc.when().get("/notifications").then().statusCode(401);
     RestAssuredMockMvc.when().get("/notifications/unread-count").then().statusCode(401);
