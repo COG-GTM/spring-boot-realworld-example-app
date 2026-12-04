@@ -62,7 +62,7 @@ public class Article {
       this.tags = new LinkedHashSet<>(tagList).stream().map(Tag::new).collect(toList());
       this.updatedAt = new DateTime();
     }
-    if (!Util.isEmpty(title)) {
+    if (!Util.isEmpty(title) && !title.equals(this.title)) {
       this.title = title;
       this.slug = toSlug(title);
       this.updatedAt = new DateTime();
