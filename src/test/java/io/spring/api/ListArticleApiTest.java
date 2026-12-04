@@ -87,7 +87,7 @@ public class ListArticleApiTest extends TestWithCurrentUser {
 
   @Test
   public void should_omit_body_and_id_in_article_list() throws Exception {
-    ArticleDataList articleDataList = new ArticleDataList(asList(articleDataFixture("1", user)), 1);
+    ArticleDataList articleDataList = new ArticleDataList(asList(articleDataFixture("1", user)), 5);
     when(articleQueryService.findRecentArticles(
             eq(null), eq(null), eq(null), eq(new Page(0, 20)), eq(null)))
         .thenReturn(articleDataList);
@@ -96,7 +96,8 @@ public class ListArticleApiTest extends TestWithCurrentUser {
         .get("/articles")
         .then()
         .statusCode(200)
-        .body("articlesCount", equalTo(1))
+        .body("articlesCount", equalTo(5))
+        .body("articles.size()", equalTo(1))
         .body("articles[0].slug", equalTo("title-1"))
         .body("articles[0]", not(hasKey("body")))
         .body("articles[0]", not(hasKey("id")))
