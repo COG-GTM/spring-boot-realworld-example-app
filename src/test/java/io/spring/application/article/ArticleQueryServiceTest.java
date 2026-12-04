@@ -245,6 +245,30 @@ public class ArticleQueryServiceTest extends DbTestBase {
     Assertions.assertEquals(
         Arrays.asList("alpha", "java", "spring"),
         queryService.findBySlug(sorted.getSlug(), user).get().getTagList());
+
+    User follower = new User("sorter@email.com", "sorter", "123", "", "");
+    userRepository.save(follower);
+    userRepository.saveRelation(new FollowRelation(follower.getId(), user.getId()));
+    Assertions.assertEquals(
+        Arrays.asList("alpha", "java", "spring"),
+        queryService
+            .findRecentArticles(null, null, null, new Page(), user)
+            .getArticleDatas()
+            .stream()
+            .filter(data -> data.getId().equals(sorted.getId()))
+            .findFirst()
+            .get()
+            .getTagList());
+    Assertions.assertEquals(
+        Arrays.asList("alpha", "java", "spring"),
+        queryService
+            .findUserFeedWithCursor(follower, new CursorPageParameter<>(null, 10, Direction.NEXT))
+            .getData()
+            .stream()
+            .filter(data -> data.getId().equals(sorted.getId()))
+            .findFirst()
+            .get()
+            .getTagList());
   }
 
   @Test
@@ -350,6 +374,16 @@ public class ArticleQueryServiceTest extends DbTestBase {
     Assertions.assertEquals(1, second.getData().size());
     Assertions.assertEquals(older.getId(), second.getData().get(0).getId());
     Assertions.assertFalse(second.hasNext());
+
+    Article newest =
+        new Article(
+            "newest",
+            "desc",
+            "body",
+            Arrays.asList("go"),
+            user.getId(),
+            new DateTime().plusHours(1));
+    articleRepository.save(newest);
 
     CursorPager<ArticleData> back =
         queryService.findUserFeedWithCursor(
