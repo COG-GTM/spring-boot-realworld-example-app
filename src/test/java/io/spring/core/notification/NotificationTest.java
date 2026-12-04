@@ -1,6 +1,6 @@
 package io.spring.core.notification;
 
-import org.joda.time.DateTime;
+import org.joda.time.DateTimeUtils;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
@@ -17,17 +17,21 @@ public class NotificationTest {
   }
 
   @Test
-  public void should_keep_first_read_at_when_marked_read_twice() throws Exception {
+  public void should_keep_first_read_at_when_marked_read_twice() {
     Notification notification =
         new Notification("recipient", "actor", NotificationType.FOLLOW, null);
 
-    notification.markRead();
-    DateTime firstReadAt = notification.getReadAt();
-    Thread.sleep(5);
-    notification.markRead();
+    try {
+      DateTimeUtils.setCurrentMillisFixed(1000L);
+      notification.markRead();
+      DateTimeUtils.setCurrentMillisFixed(2000L);
+      notification.markRead();
+    } finally {
+      DateTimeUtils.setCurrentMillisSystem();
+    }
 
     Assertions.assertTrue(notification.isRead());
-    Assertions.assertEquals(firstReadAt, notification.getReadAt());
+    Assertions.assertEquals(1000L, notification.getReadAt().getMillis());
   }
 
   @Test
