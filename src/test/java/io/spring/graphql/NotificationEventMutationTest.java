@@ -2,6 +2,7 @@ package io.spring.graphql;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -69,8 +71,11 @@ public class NotificationEventMutationTest {
 
     mutation.favoriteArticle(article.getSlug());
 
-    verify(favoriteRepository).save(new ArticleFavorite(article.getId(), user.getId()));
-    verify(eventPublisher).publishEvent(new ArticleFavoritedEvent(article.getId(), user.getId()));
+    InOrder order = inOrder(favoriteRepository, eventPublisher);
+    order.verify(favoriteRepository).save(new ArticleFavorite(article.getId(), user.getId()));
+    order
+        .verify(eventPublisher)
+        .publishEvent(new ArticleFavoritedEvent(article.getId(), user.getId()));
   }
 
   @Test
@@ -111,8 +116,10 @@ public class NotificationEventMutationTest {
     mutation.createComment(article.getSlug(), "body");
 
     ArgumentCaptor<Comment> commentCaptor = ArgumentCaptor.forClass(Comment.class);
-    verify(commentRepository).save(commentCaptor.capture());
-    verify(eventPublisher)
+    InOrder order = inOrder(commentRepository, eventPublisher);
+    order.verify(commentRepository).save(commentCaptor.capture());
+    order
+        .verify(eventPublisher)
         .publishEvent(
             new CommentCreatedEvent(
                 commentCaptor.getValue().getId(), article.getId(), user.getId()));
@@ -132,8 +139,9 @@ public class NotificationEventMutationTest {
 
     mutation.follow(target.getUsername());
 
-    verify(userRepository).saveRelation(new FollowRelation(user.getId(), target.getId()));
-    verify(eventPublisher).publishEvent(new UserFollowedEvent(user.getId(), target.getId()));
+    InOrder order = inOrder(userRepository, eventPublisher);
+    order.verify(userRepository).saveRelation(new FollowRelation(user.getId(), target.getId()));
+    order.verify(eventPublisher).publishEvent(new UserFollowedEvent(user.getId(), target.getId()));
   }
 
   @Test
