@@ -240,6 +240,7 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
 
   @Test
   public void should_clear_bio_but_keep_image_when_bio_is_empty() throws Exception {
+    user.update(null, null, null, "existing bio", defaultAvatar);
     when(userQueryService.findById(eq(user.getId()))).thenReturn(Optional.of(userData));
     putUser(singleField("bio", "")).statusCode(200);
     assertNull(user.getBio());
