@@ -1,5 +1,6 @@
 package io.spring.application.article;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonRootName;
 import java.util.List;
 import lombok.Getter;
@@ -13,7 +14,7 @@ public class UpdateArticleParam {
   private String body = "";
   private String description = "";
   private List<String> tagList;
-  private boolean tagListPresent;
+  @JsonIgnore private boolean tagListPresent;
 
   public UpdateArticleParam(String title, String body, String description) {
     this.title = title;
