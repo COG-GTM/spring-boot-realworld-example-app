@@ -8,11 +8,18 @@ import static org.mockito.Mockito.verify;
 
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
+import java.util.Set;
+import javax.validation.ConstraintValidator;
+import javax.validation.ConstraintValidatorFactory;
+import javax.validation.ConstraintViolation;
+import javax.validation.Validation;
+import javax.validation.Validator;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 
 public class UserServiceTest {
   private UserRepository userRepository;
@@ -117,5 +124,40 @@ public class UserServiceTest {
 
     Assertions.assertTrue(passwordEncoder.matches(newPassword, user.getPassword()));
     Assertions.assertFalse(passwordEncoder.matches("oldpassword", user.getPassword()));
+  }
+
+  @Test
+  public void should_cascade_password_validation_from_update_user_command() {
+    ConstraintValidatorFactory defaults =
+        Validation.byDefaultProvider().configure().getDefaultConstraintValidatorFactory();
+    Validator validator =
+        Validation.byDefaultProvider()
+            .configure()
+            .constraintValidatorFactory(
+                new ConstraintValidatorFactory() {
+                  @Override
+                  public <T extends ConstraintValidator<?, ?>> T getInstance(Class<T> key) {
+                    if (key != UpdateUserValidator.class) {
+                      return defaults.getInstance(key);
+                    }
+                    UpdateUserValidator validator = new UpdateUserValidator();
+                    ReflectionTestUtils.setField(validator, "userRepository", userRepository);
+                    return key.cast(validator);
+                  }
+
+                  @Override
+                  public void releaseInstance(ConstraintValidator<?, ?> instance) {}
+                })
+            .buildValidatorFactory()
+            .getValidator();
+    UpdateUserParam param = UpdateUserParam.builder().password("1234567").build();
+
+    Set<ConstraintViolation<UpdateUserCommand>> violations =
+        validator.validate(new UpdateUserCommand(user, param));
+
+    assertEquals(1, violations.size());
+    ConstraintViolation<UpdateUserCommand> violation = violations.iterator().next();
+    assertEquals("param.password", violation.getPropertyPath().toString());
+    assertEquals("is too short (minimum is 8 characters)", violation.getMessage());
   }
 }
