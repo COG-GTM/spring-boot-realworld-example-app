@@ -37,4 +37,18 @@
         <result column="commentArticleId" property="articleId"/>
         <association property="profileData" resultMap="profileData"/>
     </resultMap>
+
+    <resultMap id="notificationArticleData" type="io.spring.application.data.NotificationArticleData">
+        <result column="articleSlug" property="slug"/>
+        <result column="articleTitle" property="title"/>
+    </resultMap>
+
+    <resultMap id="notificationData" type="io.spring.application.data.NotificationData">
+        <id column="notificationId" property="id"/>
+        <result column="notificationType" property="type"/>
+        <result column="notificationReadAt" property="readAt"/>
+        <result column="notificationCreatedAt" property="createdAt"/>
+        <association property="profileData" resultMap="profileData"/>
+        <association property="article" resultMap="notificationArticleData"/>
+    </resultMap>
 </mapper>

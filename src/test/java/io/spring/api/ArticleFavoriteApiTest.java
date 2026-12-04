@@ -2,6 +2,7 @@ package io.spring.api;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static org.hamcrest.core.IsEqual.equalTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -18,6 +19,7 @@ import io.spring.core.article.ArticleRepository;
 import io.spring.core.article.Tag;
 import io.spring.core.favorite.ArticleFavorite;
 import io.spring.core.favorite.ArticleFavoriteRepository;
+import io.spring.core.favorite.ArticleFavoritedEvent;
 import io.spring.core.user.User;
 import java.util.Arrays;
 import java.util.Optional;
@@ -28,12 +30,17 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ArticleFavoriteApi.class)
 @Import({WebSecurityConfig.class, JacksonCustomizations.class})
+@RecordApplicationEvents
 public class ArticleFavoriteApiTest extends TestWithCurrentUser {
   @Autowired private MockMvc mvc;
+
+  @Autowired private ApplicationEvents events;
 
   @MockBean private ArticleFavoriteRepository articleFavoriteRepository;
 
@@ -84,6 +91,24 @@ public class ArticleFavoriteApiTest extends TestWithCurrentUser {
         .body("article.id", equalTo(article.getId()));
 
     verify(articleFavoriteRepository).save(any());
+    assertEquals(
+        1,
+        events.stream(ArticleFavoritedEvent.class)
+            .filter(e -> e.equals(new ArticleFavoritedEvent(article.getId(), user.getId())))
+            .count());
+  }
+
+  @Test
+  public void should_not_publish_event_when_article_already_favorited() throws Exception {
+    when(articleFavoriteRepository.find(eq(article.getId()), eq(user.getId())))
+        .thenReturn(Optional.of(new ArticleFavorite(article.getId(), user.getId())));
+    given()
+        .header("Authorization", "Token " + token)
+        .when()
+        .post("/articles/{slug}/favorite", article.getSlug())
+        .then()
+        .statusCode(200);
+    assertEquals(0, events.stream(ArticleFavoritedEvent.class).count());
   }
 
   @Test
