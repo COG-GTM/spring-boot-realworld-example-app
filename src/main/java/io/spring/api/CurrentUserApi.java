@@ -57,7 +57,8 @@ public class CurrentUserApi {
     if (updateUserParam.isPasswordPresent() && Util.isEmpty(updateUserParam.getPassword())) {
       errors.rejectValue("password", "NotBlank", "can't be blank");
     } else if (updateUserParam.isPasswordPresent()
-        && updateUserParam.getPassword().length() < MIN_PASSWORD_LENGTH) {
+        && updateUserParam.getPassword().codePointCount(0, updateUserParam.getPassword().length())
+            < MIN_PASSWORD_LENGTH) {
       errors.rejectValue(
           "password", "Size", "is too short (minimum is " + MIN_PASSWORD_LENGTH + " characters)");
     }
