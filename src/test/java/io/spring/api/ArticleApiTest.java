@@ -1,7 +1,11 @@
 package io.spring.api;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.core.IsEqual.equalTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -14,6 +18,7 @@ import io.spring.TestHelper;
 import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.ArticleQueryService;
 import io.spring.application.article.ArticleCommandService;
+import io.spring.application.article.UpdateArticleParam;
 import io.spring.application.data.ArticleData;
 import io.spring.application.data.ProfileData;
 import io.spring.core.article.Article;
@@ -28,6 +33,7 @@ import org.joda.time.DateTime;
 import org.joda.time.format.ISODateTimeFormat;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
@@ -221,5 +227,106 @@ public class ArticleApiTest extends TestWithCurrentUser {
             });
       }
     };
+  }
+
+  @Test
+  public void should_not_expose_internal_id_or_cursor_when_reading_article() throws Exception {
+    Article article =
+        new Article("Test New Article", "Desc", "Body", Arrays.asList("java"), user.getId());
+    ArticleData articleData = TestHelper.getArticleDataFromArticleAndUser(article, user);
+    when(articleQueryService.findBySlug(eq(article.getSlug()), eq(null)))
+        .thenReturn(Optional.of(articleData));
+
+    RestAssuredMockMvc.when()
+        .get("/articles/{slug}", article.getSlug())
+        .then()
+        .statusCode(200)
+        .body("article", not(hasKey("id")))
+        .body("article", not(hasKey("cursor")));
+  }
+
+  @Test
+  public void should_return_error_body_when_article_not_found() throws Exception {
+    when(articleQueryService.findBySlug(anyString(), any())).thenReturn(Optional.empty());
+    RestAssuredMockMvc.when()
+        .get("/articles/not-exists")
+        .then()
+        .statusCode(404)
+        .body("errors.article[0]", equalTo("not found"));
+  }
+
+  @Test
+  public void should_return_error_body_when_updating_missing_article() throws Exception {
+    when(articleRepository.findBySlug(anyString())).thenReturn(Optional.empty());
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(prepareUpdateParam("title", "body", "description"))
+        .when()
+        .put("/articles/{slug}", "not-exists")
+        .then()
+        .statusCode(404)
+        .body("errors.article[0]", equalTo("not found"));
+  }
+
+  @Test
+  public void should_return_forbidden_error_body_if_not_author_delete_article() throws Exception {
+    User anotherUser = new User("test@test.com", "test", "123123", "", "");
+    Article article =
+        new Article("title", "desc", "body", Arrays.asList("java"), anotherUser.getId());
+    when(articleRepository.findBySlug(eq(article.getSlug()))).thenReturn(Optional.of(article));
+
+    given()
+        .header("Authorization", "Token " + token)
+        .when()
+        .delete("/articles/{slug}", article.getSlug())
+        .then()
+        .statusCode(403)
+        .body("errors.article[0]", equalTo("forbidden"));
+  }
+
+  @Test
+  public void should_get_422_if_tag_list_is_null_when_update_article() throws Exception {
+    HashMap<String, Object> updateParam = prepareUpdateParam("title", "body", "description");
+    ((Map<String, Object>) updateParam.get("article")).put("tagList", null);
+
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(updateParam)
+        .when()
+        .put("/articles/{slug}", "title")
+        .then()
+        .statusCode(422)
+        .body("errors.tagList[0]", equalTo("can't be null"));
+  }
+
+  @Test
+  public void should_pass_tag_list_to_command_service_when_update_article() throws Exception {
+    Article article =
+        new Article(
+            "old title", "old description", "old body", Arrays.asList("java"), user.getId());
+    ArticleData articleData = TestHelper.getArticleDataFromArticleAndUser(article, user);
+    HashMap<String, Object> updateParam = prepareUpdateParam("", "", "");
+    ((Map<String, Object>) updateParam.get("article")).put("tagList", Arrays.asList("go", "rust"));
+
+    when(articleRepository.findBySlug(eq(article.getSlug()))).thenReturn(Optional.of(article));
+    when(articleCommandService.updateArticle(eq(article), any())).thenReturn(article);
+    when(articleQueryService.findBySlug(eq(article.getSlug()), eq(user)))
+        .thenReturn(Optional.of(articleData));
+
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(updateParam)
+        .when()
+        .put("/articles/{slug}", article.getSlug())
+        .then()
+        .statusCode(200);
+
+    ArgumentCaptor<UpdateArticleParam> captor = ArgumentCaptor.forClass(UpdateArticleParam.class);
+    verify(articleCommandService).updateArticle(eq(article), captor.capture());
+    assertTrue(captor.getValue().isTagListPresent());
+    assertEquals(Arrays.asList("go", "rust"), captor.getValue().getTagList());
   }
 }

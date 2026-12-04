@@ -2,6 +2,8 @@ package io.spring.api;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static org.hamcrest.core.IsEqual.equalTo;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -92,5 +94,27 @@ public class ProfileApiTest extends TestWithCurrentUser {
         .statusCode(200);
 
     verify(userRepository).removeRelation(eq(followRelation));
+  }
+
+  @Test
+  public void should_return_error_body_when_profile_not_found() throws Exception {
+    when(profileQueryService.findByUsername(anyString(), any())).thenReturn(Optional.empty());
+    RestAssuredMockMvc.when()
+        .get("/profiles/{username}", "missing")
+        .then()
+        .statusCode(404)
+        .body("errors.profile[0]", equalTo("not found"));
+  }
+
+  @Test
+  public void should_return_error_body_when_follow_missing_profile() throws Exception {
+    when(userRepository.findByUsername(eq("missing"))).thenReturn(Optional.empty());
+    given()
+        .header("Authorization", "Token " + token)
+        .when()
+        .post("/profiles/{username}/follow", "missing")
+        .then()
+        .statusCode(404)
+        .body("errors.profile[0]", equalTo("not found"));
   }
 }

@@ -3,6 +3,9 @@ package io.spring.api;
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static io.spring.TestHelper.articleDataFixture;
 import static java.util.Arrays.asList;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
@@ -71,5 +74,23 @@ public class ListArticleApiTest extends TestWithCurrentUser {
         .prettyPeek()
         .then()
         .statusCode(200);
+  }
+
+  @Test
+  public void should_omit_body_and_id_in_article_list() throws Exception {
+    ArticleDataList articleDataList = new ArticleDataList(asList(articleDataFixture("1", user)), 1);
+    when(articleQueryService.findRecentArticles(
+            eq(null), eq(null), eq(null), eq(new Page(0, 20)), eq(null)))
+        .thenReturn(articleDataList);
+
+    RestAssuredMockMvc.when()
+        .get("/articles")
+        .then()
+        .statusCode(200)
+        .body("articlesCount", equalTo(1))
+        .body("articles[0].slug", equalTo("title-1"))
+        .body("articles[0]", not(hasKey("body")))
+        .body("articles[0]", not(hasKey("id")))
+        .body("articles[0]", not(hasKey("cursor")));
   }
 }

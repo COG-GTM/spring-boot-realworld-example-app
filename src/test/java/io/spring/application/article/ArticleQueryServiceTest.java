@@ -227,4 +227,19 @@ public class ArticleQueryServiceTest extends DbTestBase {
     ArticleData articleData = anotherUserFeed.getArticleDatas().get(0);
     Assertions.assertTrue(articleData.getProfileData().isFollowing());
   }
+
+  @Test
+  public void should_return_tags_sorted_by_name() {
+    Article sorted =
+        new Article(
+            "sorted", "desc", "body", Arrays.asList("spring", "alpha", "java"), user.getId());
+    articleRepository.save(sorted);
+
+    Assertions.assertEquals(
+        Arrays.asList("alpha", "java", "spring"),
+        queryService.findById(sorted.getId(), user).get().getTagList());
+    Assertions.assertEquals(
+        Arrays.asList("alpha", "java", "spring"),
+        queryService.findBySlug(sorted.getSlug(), user).get().getTagList());
+  }
 }
