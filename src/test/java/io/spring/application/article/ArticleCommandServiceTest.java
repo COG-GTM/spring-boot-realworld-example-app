@@ -119,4 +119,17 @@ public class ArticleCommandServiceTest {
         Arrays.asList("java", "spring"),
         article.getTags().stream().map(Tag::getName).collect(Collectors.toList()));
   }
+
+  @Test
+  public void should_clear_tags_when_update_has_empty_tag_list() {
+    Article article =
+        new Article("title", "desc", "body", Arrays.asList("java", "spring"), user.getId());
+    UpdateArticleParam param = new UpdateArticleParam("", "", "");
+    param.setTagList(Arrays.asList());
+
+    articleCommandService.updateArticle(article, param);
+
+    assertEquals(0, article.getTags().size());
+    verify(articleRepository).save(article);
+  }
 }
