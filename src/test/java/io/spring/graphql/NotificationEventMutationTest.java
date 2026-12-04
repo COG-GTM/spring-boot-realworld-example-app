@@ -6,6 +6,7 @@ import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import io.spring.application.CommentQueryService;
@@ -76,6 +77,7 @@ public class NotificationEventMutationTest {
     order
         .verify(eventPublisher)
         .publishEvent(new ArticleFavoritedEvent(article.getId(), user.getId()));
+    verifyNoMoreInteractions(eventPublisher);
   }
 
   @Test
@@ -123,6 +125,7 @@ public class NotificationEventMutationTest {
         .publishEvent(
             new CommentCreatedEvent(
                 commentCaptor.getValue().getId(), article.getId(), user.getId()));
+    verifyNoMoreInteractions(eventPublisher);
   }
 
   @Test
@@ -142,6 +145,7 @@ public class NotificationEventMutationTest {
     InOrder order = inOrder(userRepository, eventPublisher);
     order.verify(userRepository).saveRelation(new FollowRelation(user.getId(), target.getId()));
     order.verify(eventPublisher).publishEvent(new UserFollowedEvent(user.getId(), target.getId()));
+    verifyNoMoreInteractions(eventPublisher);
   }
 
   @Test
