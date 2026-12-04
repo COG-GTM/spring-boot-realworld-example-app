@@ -5,6 +5,7 @@ import static java.util.stream.Collectors.toList;
 import io.spring.Util;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
 import lombok.EqualsAndHashCode;
@@ -45,7 +46,7 @@ public class Article {
     this.body = body;
     this.tags =
         (tagList == null ? new LinkedHashSet<String>() : new LinkedHashSet<>(tagList))
-            .stream().map(Tag::new).collect(toList());
+            .stream().filter(Objects::nonNull).map(Tag::new).collect(toList());
     this.userId = userId;
     this.createdAt = createdAt;
     this.updatedAt = createdAt;
@@ -59,7 +60,7 @@ public class Article {
 
   public void update(String title, String description, String body, List<String> tagList) {
     if (tagList != null) {
-      this.tags = new LinkedHashSet<>(tagList).stream().map(Tag::new).collect(toList());
+      this.tags = new LinkedHashSet<>(tagList).stream().filter(Objects::nonNull).map(Tag::new).collect(toList());
       this.updatedAt = new DateTime();
     }
     if (!Util.isEmpty(title) && !title.equals(this.title)) {
