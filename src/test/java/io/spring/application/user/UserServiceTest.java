@@ -4,6 +4,8 @@ import static org.mockito.Mockito.mock;
 
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
+import javax.validation.Validation;
+import javax.validation.Validator;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -24,5 +26,17 @@ public class UserServiceTest {
 
     Assertions.assertTrue(passwordEncoder.matches(newPassword, user.getPassword()));
     Assertions.assertFalse(passwordEncoder.matches("oldpassword", user.getPassword()));
+  }
+
+  @Test
+  public void should_count_password_length_in_code_points() {
+    Validator validator = Validation.buildDefaultValidatorFactory().getValidator();
+    String eightCodePoints = "\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00abcd";
+    String fourEmoji = "\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00\uD83D\uDE00";
+
+    Assertions.assertTrue(
+        validator.validate(UpdateUserParam.builder().password(eightCodePoints).build()).isEmpty());
+    Assertions.assertFalse(
+        validator.validate(UpdateUserParam.builder().password(fourEmoji).build()).isEmpty());
   }
 }
