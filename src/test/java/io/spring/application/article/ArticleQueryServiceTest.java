@@ -236,7 +236,12 @@ public class ArticleQueryServiceTest extends DbTestBase {
   public void should_return_tags_sorted_by_name() {
     Article sorted =
         new Article(
-            "sorted", "desc", "body", Arrays.asList("spring", "alpha", "java"), user.getId());
+            "sorted",
+            "desc",
+            "body",
+            Arrays.asList("spring", "alpha", "java"),
+            user.getId(),
+            new DateTime().plusHours(1));
     articleRepository.save(sorted);
 
     Assertions.assertEquals(
@@ -252,7 +257,7 @@ public class ArticleQueryServiceTest extends DbTestBase {
     Assertions.assertEquals(
         Arrays.asList("alpha", "java", "spring"),
         queryService
-            .findRecentArticles(null, null, null, new Page(), user)
+            .findRecentArticles(null, null, null, new Page(0, 1), user)
             .getArticleDatas()
             .stream()
             .filter(data -> data.getId().equals(sorted.getId()))
@@ -261,7 +266,7 @@ public class ArticleQueryServiceTest extends DbTestBase {
             .getTagList());
     Assertions.assertEquals(
         Arrays.asList("alpha", "java", "spring"),
-        queryService.findUserFeed(follower, new Page()).getArticleDatas().stream()
+        queryService.findUserFeed(follower, new Page(0, 1)).getArticleDatas().stream()
             .filter(data -> data.getId().equals(sorted.getId()))
             .findFirst()
             .get()
@@ -269,7 +274,7 @@ public class ArticleQueryServiceTest extends DbTestBase {
     Assertions.assertEquals(
         Arrays.asList("alpha", "java", "spring"),
         queryService
-            .findUserFeedWithCursor(follower, new CursorPageParameter<>(null, 10, Direction.NEXT))
+            .findUserFeedWithCursor(follower, new CursorPageParameter<>(null, 1, Direction.NEXT))
             .getData()
             .stream()
             .filter(data -> data.getId().equals(sorted.getId()))
