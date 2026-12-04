@@ -54,7 +54,9 @@ public class ProfileApi {
     Optional<User> userOptional = userRepository.findByUsername(username);
     if (userOptional.isPresent()) {
       User target = userOptional.get();
-      userRepository.findRelation(user.getId(), target.getId()).ifPresent(userRepository::removeRelation);
+      userRepository
+          .findRelation(user.getId(), target.getId())
+          .ifPresent(userRepository::removeRelation);
       return profileResponse(profileQueryService.findByUsername(username, user).get());
     } else {
       throw new ResourceNotFoundException("profile");

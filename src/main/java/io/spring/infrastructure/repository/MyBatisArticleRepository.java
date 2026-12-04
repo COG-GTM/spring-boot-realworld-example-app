@@ -58,6 +58,7 @@ public class MyBatisArticleRepository implements ArticleRepository {
   }
 
   @Override
+  @Transactional
   public void remove(Article article) {
     articleMapper.delete(article.getId());
     articleMapper.deleteArticleTagRelations(article.getId());
