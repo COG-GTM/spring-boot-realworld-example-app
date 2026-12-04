@@ -68,6 +68,19 @@ public class ArticleCommandServiceTest {
   }
 
   @Test
+  public void should_keep_suffixed_slug_when_update_resends_same_title() {
+    Article article = new Article("How to train", "desc", "body", Arrays.asList(), user.getId());
+    article.ensureUniqueSlug(slug -> true);
+    String suffixedSlug = article.getSlug();
+
+    articleCommandService.updateArticle(
+        article, new UpdateArticleParam("How to train", "new body", ""));
+
+    assertEquals("how-to-train-" + article.getId().substring(0, 8), suffixedSlug);
+    assertEquals(suffixedSlug, article.getSlug());
+  }
+
+  @Test
   public void should_suffix_slug_when_update_collides_with_another_article() {
     Article other = new Article("New title", "desc", "body", Arrays.asList(), user.getId());
     when(articleRepository.findBySlug(eq("new-title"))).thenReturn(Optional.of(other));
