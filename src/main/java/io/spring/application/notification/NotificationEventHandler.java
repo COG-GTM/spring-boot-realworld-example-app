@@ -8,6 +8,7 @@ import io.spring.core.notification.NotificationRepository;
 import io.spring.core.notification.NotificationType;
 import io.spring.core.user.UserFollowedEvent;
 import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,8 +16,10 @@ import org.springframework.transaction.event.TransactionalEventListener;
 
 /**
  * Runs after the publishing transaction commits; {@code fallbackExecution} also handles events
- * published outside a transaction, which is how the controllers and mutations publish today.
+ * published outside a transaction, which is how the controllers and mutations publish today. Save
+ * failures are logged rather than thrown so they never fail the action that triggered them.
  */
+@Slf4j
 @Component
 @AllArgsConstructor
 public class NotificationEventHandler {
@@ -61,6 +64,10 @@ public class NotificationEventHandler {
     if (recipientId == null || recipientId.equals(actorId)) {
       return;
     }
-    notificationRepository.save(new Notification(recipientId, actorId, type, articleId));
+    try {
+      notificationRepository.save(new Notification(recipientId, actorId, type, articleId));
+    } catch (RuntimeException e) {
+      log.warn("Failed to save {} notification", type, e);
+    }
   }
 }

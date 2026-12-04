@@ -1,6 +1,7 @@
 package io.spring.application.notification;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -89,5 +90,13 @@ public class NotificationEventHandlerTest {
     handler.onArticleFavorited(new ArticleFavoritedEvent("missing", "fan"));
 
     verify(notificationRepository, never()).save(any());
+  }
+
+  @Test
+  public void should_not_propagate_save_failures() {
+    doThrow(new RuntimeException("db down")).when(notificationRepository).save(any());
+
+    Assertions.assertDoesNotThrow(
+        () -> handler.onUserFollowed(new UserFollowedEvent("follower", "followed")));
   }
 }
