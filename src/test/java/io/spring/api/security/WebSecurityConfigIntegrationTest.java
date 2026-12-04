@@ -1,17 +1,24 @@
 package io.spring.api.security;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsStringIgnoringCase;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = {
+      "server.address=127.0.0.1",
+      "spring.datasource.url=jdbc:sqlite:build/web-security-test.db"
+    })
 public class WebSecurityConfigIntegrationTest {
   @LocalServerPort private int port;
 
@@ -39,7 +46,12 @@ public class WebSecurityConfigIntegrationTest {
 
   @Test
   public void should_keep_404_status_through_error_dispatch_for_anonymous_user() {
-    given().port(port).when().get("/articles/not-exists").then().statusCode(404);
+    given()
+        .port(port)
+        .when()
+        .get("/articles/{slug}", "not-exists-" + UUID.randomUUID())
+        .then()
+        .statusCode(404);
   }
 
   @Test
@@ -53,7 +65,10 @@ public class WebSecurityConfigIntegrationTest {
         .options("/articles")
         .then()
         .statusCode(200)
-        .header("Access-Control-Allow-Origin", "*");
+        .header("Access-Control-Allow-Origin", "*")
+        .header("Access-Control-Allow-Methods", containsStringIgnoringCase("POST"))
+        .header("Access-Control-Allow-Headers", containsStringIgnoringCase("Authorization"))
+        .header("Access-Control-Allow-Headers", containsStringIgnoringCase("Content-Type"));
   }
 
   @Test
