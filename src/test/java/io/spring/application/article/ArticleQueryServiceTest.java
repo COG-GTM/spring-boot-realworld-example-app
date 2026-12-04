@@ -294,6 +294,7 @@ public class ArticleQueryServiceTest extends DbTestBase {
         queryService.findRecentArticlesWithCursor(
             null, null, null, new CursorPageParameter<>(null, 1, Direction.NEXT), user);
     Assertions.assertEquals(article.getId(), first.getData().get(0).getId());
+    Assertions.assertTrue(first.hasNext());
 
     CursorPager<ArticleData> second =
         queryService.findRecentArticlesWithCursor(
