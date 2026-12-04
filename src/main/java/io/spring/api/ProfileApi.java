@@ -5,10 +5,12 @@ import io.spring.application.ProfileQueryService;
 import io.spring.application.data.ProfileData;
 import io.spring.core.user.FollowRelation;
 import io.spring.core.user.User;
+import io.spring.core.user.UserFollowedEvent;
 import io.spring.core.user.UserRepository;
 import java.util.HashMap;
 import java.util.Optional;
 import lombok.AllArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,6 +26,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ProfileApi {
   private ProfileQueryService profileQueryService;
   private UserRepository userRepository;
+  private ApplicationEventPublisher eventPublisher;
 
   @GetMapping
   public ResponseEntity getProfile(
@@ -41,8 +44,13 @@ public class ProfileApi {
         .findByUsername(username)
         .map(
             target -> {
+              boolean alreadyFollowing =
+                  userRepository.findRelation(user.getId(), target.getId()).isPresent();
               FollowRelation followRelation = new FollowRelation(user.getId(), target.getId());
               userRepository.saveRelation(followRelation);
+              if (!alreadyFollowing) {
+                eventPublisher.publishEvent(new UserFollowedEvent(user.getId(), target.getId()));
+              }
               return profileResponse(profileQueryService.findByUsername(username, user).get());
             })
         .orElseThrow(ResourceNotFoundException::new);

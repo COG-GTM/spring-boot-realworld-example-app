@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="io.spring.infrastructure.mybatis.mapper.NotificationMapper">
+    <insert id="insert">
+        insert into notifications(id, recipient_id, actor_id, type, article_id, read_at, created_at)
+        values (
+          #{notification.id},
+          #{notification.recipientId},
+          #{notification.actorId},
+          #{notification.type},
+          #{notification.articleId},
+          #{notification.readAt},
+          #{notification.createdAt}
+        )
+    </insert>
+    <update id="markRead">
+        update notifications set read_at = #{readAt} where id = #{id} and read_at is null
+    </update>
+    <update id="markAllRead">
+        update notifications set read_at = #{readAt}
+        where recipient_id = #{recipientId} and read_at is null
+    </update>
+    <delete id="delete">
+        delete from notifications where id = #{id}
+    </delete>
+    <select id="findById" resultMap="notification">
+        select
+          id notificationId,
+          recipient_id notificationRecipientId,
+          actor_id notificationActorId,
+          type notificationType,
+          article_id notificationArticleId,
+          read_at notificationReadAt,
+          created_at notificationCreatedAt
+        from notifications
+        where id = #{id}
+    </select>
+    <resultMap id="notification" type="io.spring.core.notification.Notification">
+        <id column="notificationId" property="id"/>
+        <result column="notificationRecipientId" property="recipientId"/>
+        <result column="notificationActorId" property="actorId"/>
+        <result column="notificationType" property="type"/>
+        <result column="notificationArticleId" property="articleId"/>
+        <result column="notificationReadAt" property="readAt"/>
+        <result column="notificationCreatedAt" property="createdAt"/>
+    </resultMap>
+</mapper>

@@ -2,6 +2,7 @@ package io.spring.api;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static org.hamcrest.core.IsEqual.equalTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -16,6 +17,7 @@ import io.spring.application.data.ProfileData;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
 import io.spring.core.comment.Comment;
+import io.spring.core.comment.CommentCreatedEvent;
 import io.spring.core.comment.CommentRepository;
 import io.spring.core.user.User;
 import java.util.Arrays;
@@ -28,10 +30,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(CommentsApi.class)
 @Import({WebSecurityConfig.class, JacksonCustomizations.class})
+@RecordApplicationEvents
 public class CommentsApiTest extends TestWithCurrentUser {
 
   @MockBean private ArticleRepository articleRepository;
@@ -43,6 +48,7 @@ public class CommentsApiTest extends TestWithCurrentUser {
   private CommentData commentData;
   private Comment comment;
   @Autowired private MockMvc mvc;
+  @Autowired private ApplicationEvents events;
 
   @BeforeEach
   public void setUp() throws Exception {
@@ -88,6 +94,11 @@ public class CommentsApiTest extends TestWithCurrentUser {
         .then()
         .statusCode(201)
         .body("comment.body", equalTo(commentData.getBody()));
+
+    assertEquals(1, events.stream(CommentCreatedEvent.class).count());
+    CommentCreatedEvent event = events.stream(CommentCreatedEvent.class).findFirst().get();
+    assertEquals(article.getId(), event.getArticleId());
+    assertEquals(user.getId(), event.getActorId());
   }
 
   @Test
