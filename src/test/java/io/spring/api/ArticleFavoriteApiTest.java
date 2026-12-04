@@ -81,7 +81,7 @@ public class ArticleFavoriteApiTest extends TestWithCurrentUser {
         .prettyPeek()
         .then()
         .statusCode(200)
-        .body("article.id", equalTo(article.getId()));
+        .body("article.slug", equalTo(article.getSlug()));
 
     verify(articleFavoriteRepository).save(any());
   }
@@ -97,7 +97,7 @@ public class ArticleFavoriteApiTest extends TestWithCurrentUser {
         .prettyPeek()
         .then()
         .statusCode(200)
-        .body("article.id", equalTo(article.getId()));
+        .body("article.slug", equalTo(article.getSlug()));
     verify(articleFavoriteRepository).remove(new ArticleFavorite(article.getId(), user.getId()));
   }
 }

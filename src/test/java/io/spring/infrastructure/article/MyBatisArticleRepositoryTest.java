@@ -46,7 +46,7 @@ public class MyBatisArticleRepositoryTest extends DbTestBase {
     articleRepository.save(article);
 
     String newTitle = "new test 2";
-    article.update(newTitle, "", "");
+    article.update(newTitle, "", "", null);
     articleRepository.save(article);
     System.out.println(article.getSlug());
     Optional<Article> optional = articleRepository.findBySlug(article.getSlug());

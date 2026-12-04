@@ -30,7 +30,9 @@ public class ArticleFavoriteApi {
   public ResponseEntity favoriteArticle(
       @PathVariable("slug") String slug, @AuthenticationPrincipal User user) {
     Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
+        articleRepository
+            .findBySlug(slug)
+            .orElseThrow(() -> new ResourceNotFoundException("article"));
     ArticleFavorite articleFavorite = new ArticleFavorite(article.getId(), user.getId());
     articleFavoriteRepository.save(articleFavorite);
     return responseArticleData(articleQueryService.findBySlug(slug, user).get());
@@ -40,7 +42,9 @@ public class ArticleFavoriteApi {
   public ResponseEntity unfavoriteArticle(
       @PathVariable("slug") String slug, @AuthenticationPrincipal User user) {
     Article article =
-        articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
+        articleRepository
+            .findBySlug(slug)
+            .orElseThrow(() -> new ResourceNotFoundException("article"));
     articleFavoriteRepository
         .find(article.getId(), user.getId())
         .ifPresent(

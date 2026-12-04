@@ -39,10 +39,12 @@
     <select id="findById" resultMap="transfer.data.articleData">
         <include refid="selectArticleData"/>
         where A.id = #{id}
+        order by T.name
     </select>
     <select id="findBySlug" resultMap="transfer.data.articleData">
         <include refid="selectArticleData"/>
         where A.slug = #{slug}
+        order by T.name
     </select>
     <select id="queryArticles" resultMap="articleId">
         <include refid="selectArticleIds" />
@@ -88,15 +90,19 @@
         <foreach index="index" collection="articleIds" item="id" open="(" separator="," close=")">
             #{id}
         </foreach>
-        order by A.created_at desc
+        order by A.created_at desc, T.name
     </select>
     <select id="findArticlesOfAuthors" resultMap="transfer.data.articleData">
         <include refid="selectArticleData"/>
-        where A.user_id in
-        <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
-            #{id}
-        </foreach>
-        limit #{page.offset}, #{page.limit}
+        where A.id in (
+            select FA.id from articles FA where FA.user_id in
+            <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+            order by FA.created_at desc
+            limit #{page.offset}, #{page.limit}
+        )
+        order by A.created_at desc, T.name
     </select>
     <select id="countFeedSize" resultType="java.lang.Integer">
         select count(1) from articles A where A.user_id in
@@ -133,25 +139,34 @@
     </select>
     <select id="findArticlesOfAuthorsWithCursor" resultMap="transfer.data.articleData">
         <include refid="selectArticleData"/>
-        <where>
-        A.user_id in
-        <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
-            #{id}
-        </foreach>
-        <if test='page.cursor != null and page.direction.name() == "NEXT"'>
-            AND A.created_at &lt; #{page.cursor}
-        </if>
-        <if test='page.cursor != null and page.direction.name() == "PREV"'>
-            AND A.created_at > #{page.cursor}
-        </if>
+        where A.id in (
+            select FA.id from articles FA
+            <where>
+            FA.user_id in
+            <foreach index="index" collection="authors" item="id" open="(" separator="," close=")">
+                #{id}
+            </foreach>
+            <if test='page.cursor != null and page.direction.name() == "NEXT"'>
+                AND FA.created_at &lt; #{page.cursor}
+            </if>
+            <if test='page.cursor != null and page.direction.name() == "PREV"'>
+                AND FA.created_at > #{page.cursor}
+            </if>
+            </where>
+            <if test='page.direction.name() == "NEXT"'>
+                order by FA.created_at desc
+            </if>
+            <if test='page.direction.name() == "PREV"'>
+                order by FA.created_at asc
+            </if>
+            limit #{page.queryLimit}
+        )
         <if test='page.direction.name() == "NEXT"'>
-            order by A.created_at desc
+            order by A.created_at desc, T.name
         </if>
         <if test='page.direction.name() == "PREV"'>
-            order by A.created_at asc
+            order by A.created_at asc, T.name
         </if>
-        </where>
-        limit #{page.queryLimit}
     </select>
 
     <resultMap id="articleId" type="string">

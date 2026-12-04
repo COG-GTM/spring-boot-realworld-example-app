@@ -113,7 +113,7 @@ public class CommentsApiTest extends TestWithCurrentUser {
         .post("/articles/{slug}/comments", article.getSlug())
         .then()
         .statusCode(422)
-        .body("errors.body[0]", equalTo("can't be empty"));
+        .body("errors.body[0]", equalTo("can't be blank"));
   }
 
   @Test

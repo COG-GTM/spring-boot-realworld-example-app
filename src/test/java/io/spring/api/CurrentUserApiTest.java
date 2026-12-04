@@ -140,8 +140,8 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
         .put("/user")
         .prettyPeek()
         .then()
-        .statusCode(422)
-        .body("errors.email[0]", equalTo("email already exist"));
+        .statusCode(409)
+        .body("errors.email[0]", equalTo("has already been taken"));
   }
 
   private HashMap<String, Object> prepareUpdateParam(

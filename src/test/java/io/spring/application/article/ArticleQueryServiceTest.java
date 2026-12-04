@@ -226,5 +226,41 @@ public class ArticleQueryServiceTest extends DbTestBase {
     Assertions.assertEquals(anotherUserFeed.getCount(), 1);
     ArticleData articleData = anotherUserFeed.getArticleDatas().get(0);
     Assertions.assertTrue(articleData.getProfileData().isFollowing());
+
+    ArticleDataList pastLastPage = queryService.findUserFeed(anotherUser, new Page(1, 10));
+    Assertions.assertEquals(pastLastPage.getCount(), 1);
+    Assertions.assertTrue(pastLastPage.getArticleDatas().isEmpty());
+  }
+
+  @Test
+  public void should_page_cursor_feed_by_article_not_tag_rows() {
+    User anotherUser = new User("other@email.com", "other", "123", "", "");
+    userRepository.save(anotherUser);
+    userRepository.saveRelation(new FollowRelation(anotherUser.getId(), user.getId()));
+    Article older =
+        new Article(
+            "older",
+            "desc",
+            "body",
+            Arrays.asList("go", "rust"),
+            user.getId(),
+            new DateTime().minusDays(1));
+    articleRepository.save(older);
+
+    CursorPager<ArticleData> first =
+        queryService.findUserFeedWithCursor(
+            anotherUser, new CursorPageParameter<>(null, 1, Direction.NEXT));
+    Assertions.assertEquals(1, first.getData().size());
+    Assertions.assertTrue(first.hasNext());
+    Assertions.assertEquals(article.getId(), first.getData().get(0).getId());
+    Assertions.assertEquals(2, first.getData().get(0).getTagList().size());
+
+    CursorPager<ArticleData> last =
+        queryService.findUserFeedWithCursor(
+            anotherUser, new CursorPageParameter<>(null, 1, Direction.PREV));
+    Assertions.assertEquals(1, last.getData().size());
+    Assertions.assertTrue(last.hasPrevious());
+    Assertions.assertEquals(older.getId(), last.getData().get(0).getId());
+    Assertions.assertEquals(2, last.getData().get(0).getTagList().size());
   }
 }

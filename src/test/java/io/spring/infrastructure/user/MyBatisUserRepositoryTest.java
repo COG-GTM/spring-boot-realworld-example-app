@@ -34,14 +34,14 @@ public class MyBatisUserRepositoryTest extends DbTestBase {
   @Test
   public void should_update_user_success() {
     String newEmail = "newemail@email.com";
-    user.update(newEmail, "", "", "", "");
+    user.update(newEmail, "", "", user.getBio(), user.getImage());
     userRepository.save(user);
     Optional<User> optional = userRepository.findByUsername(user.getUsername());
     Assertions.assertTrue(optional.isPresent());
     Assertions.assertEquals(optional.get().getEmail(), newEmail);
 
     String newUsername = "newUsername";
-    user.update("", newUsername, "", "", "");
+    user.update("", newUsername, "", user.getBio(), user.getImage());
     userRepository.save(user);
     optional = userRepository.findByEmail(user.getEmail());
     Assertions.assertTrue(optional.isPresent());

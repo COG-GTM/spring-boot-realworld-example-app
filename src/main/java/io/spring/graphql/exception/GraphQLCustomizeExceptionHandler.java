@@ -12,7 +12,6 @@ import io.spring.api.exception.InvalidAuthenticationException;
 import io.spring.graphql.types.Error;
 import io.spring.graphql.types.ErrorItem;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -46,7 +45,7 @@ public class GraphQLCustomizeExceptionHandler implements DataFetcherExceptionHan
         FieldErrorResource fieldErrorResource =
             new FieldErrorResource(
                 violation.getRootBeanClass().getName(),
-                getParam(violation.getPropertyPath().toString()),
+                violation.getPropertyPath().toString().replaceAll("^.*\\.", ""),
                 violation
                     .getConstraintDescriptor()
                     .getAnnotation()
@@ -73,7 +72,7 @@ public class GraphQLCustomizeExceptionHandler implements DataFetcherExceptionHan
       FieldErrorResource fieldErrorResource =
           new FieldErrorResource(
               violation.getRootBeanClass().getName(),
-              getParam(violation.getPropertyPath().toString()),
+              violation.getPropertyPath().toString().replaceAll("^.*\\.", ""),
               violation.getConstraintDescriptor().getAnnotation().annotationType().getSimpleName(),
               violation.getMessage());
       errors.add(fieldErrorResource);
@@ -90,15 +89,6 @@ public class GraphQLCustomizeExceptionHandler implements DataFetcherExceptionHan
             .map(kv -> ErrorItem.newBuilder().key(kv.getKey()).value(kv.getValue()).build())
             .collect(Collectors.toList());
     return Error.newBuilder().message("BAD_REQUEST").errors(errorItems).build();
-  }
-
-  private static String getParam(String s) {
-    String[] splits = s.split("\\.");
-    if (splits.length == 1) {
-      return s;
-    } else {
-      return String.join(".", Arrays.copyOfRange(splits, 2, splits.length));
-    }
   }
 
   private static Map<String, Object> errorsToMap(List<FieldErrorResource> errors) {

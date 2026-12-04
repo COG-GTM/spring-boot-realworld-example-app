@@ -116,7 +116,9 @@ public class ArticleQueryService {
       return new ArticleDataList(new ArrayList<>(), 0);
     } else {
       List<ArticleData> articles = articleReadService.findArticlesOfAuthors(followdUsers, page);
-      fillExtraInfo(articles, user);
+      if (!articles.isEmpty()) {
+        fillExtraInfo(articles, user);
+      }
       int count = articleReadService.countFeedSize(followdUsers);
       return new ArticleDataList(articles, count);
     }

@@ -23,6 +23,7 @@ public class CommentData implements Node {
   private ProfileData profileData;
 
   @Override
+  @JsonIgnore
   public DateTimeCursor getCursor() {
     return new DateTimeCursor(createdAt);
   }

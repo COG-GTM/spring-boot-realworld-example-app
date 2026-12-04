@@ -17,6 +17,10 @@ public interface ArticleMapper {
 
   void insertArticleTagRelation(@Param("articleId") String articleId, @Param("tagId") String tagId);
 
+  void deleteArticleTagRelations(@Param("articleId") String articleId);
+
+  void deleteOrphanTags();
+
   Article findBySlug(@Param("slug") String slug);
 
   void update(@Param("article") Article article);

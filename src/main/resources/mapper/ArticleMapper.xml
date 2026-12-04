@@ -25,10 +25,17 @@
               <if test="article.title != ''">title = #{article.title},</if>
               <if test="article.title != ''">slug = #{article.slug},</if>
               <if test="article.description != ''">description = #{article.description},</if>
-              <if test="article.body != ''">body = #{article.body}</if>
+              <if test="article.body != ''">body = #{article.body},</if>
+              updated_at = #{article.updatedAt}
           </set>
         where id = #{article.id}
     </update>
+    <delete id="deleteArticleTagRelations">
+        delete from article_tags where article_id = #{articleId}
+    </delete>
+    <delete id="deleteOrphanTags">
+        delete from tags where id not in (select AT.tag_id from article_tags AT join articles A on A.id = AT.article_id)
+    </delete>
     <delete id="delete">
         delete from articles where id = #{id}
     </delete>

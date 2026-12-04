@@ -1,6 +1,7 @@
 package io.spring.api;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -64,8 +65,8 @@ public class UsersApiTest {
     String username = "johnjacob";
 
     when(jwtService.toToken(any())).thenReturn("123");
-    User user = new User(email, username, "123", "", defaultAvatar);
-    UserData userData = new UserData(user.getId(), email, username, "", defaultAvatar);
+    User user = new User(email, username, "123", null, null);
+    UserData userData = new UserData(user.getId(), email, username, null, null);
     when(userReadService.findById(any())).thenReturn(userData);
 
     when(userService.createUser(any())).thenReturn(user);
@@ -84,8 +85,8 @@ public class UsersApiTest {
         .statusCode(201)
         .body("user.email", equalTo(email))
         .body("user.username", equalTo(username))
-        .body("user.bio", equalTo(""))
-        .body("user.image", equalTo(defaultAvatar))
+        .body("user.bio", nullValue())
+        .body("user.image", nullValue())
         .body("user.token", equalTo("123"));
 
     verify(userService).createUser(any());
@@ -107,7 +108,7 @@ public class UsersApiTest {
         .prettyPeek()
         .then()
         .statusCode(422)
-        .body("errors.username[0]", equalTo("can't be empty"));
+        .body("errors.username[0]", equalTo("can't be blank"));
   }
 
   @Test
@@ -125,7 +126,7 @@ public class UsersApiTest {
         .prettyPeek()
         .then()
         .statusCode(422)
-        .body("errors.email[0]", equalTo("should be an email"));
+        .body("errors.email[0]", equalTo("is invalid"));
   }
 
   @Test
@@ -146,8 +147,8 @@ public class UsersApiTest {
         .post("/users")
         .prettyPeek()
         .then()
-        .statusCode(422)
-        .body("errors.username[0]", equalTo("duplicated username"));
+        .statusCode(409)
+        .body("errors.username[0]", equalTo("has already been taken"));
   }
 
   @Test
@@ -168,8 +169,8 @@ public class UsersApiTest {
         .when()
         .post("/users")
         .then()
-        .statusCode(422)
-        .body("errors.email[0]", equalTo("duplicated email"));
+        .statusCode(409)
+        .body("errors.email[0]", equalTo("has already been taken"));
   }
 
   private HashMap<String, Object> prepareRegisterParameter(
@@ -265,7 +266,7 @@ public class UsersApiTest {
         .post("/users/login")
         .prettyPeek()
         .then()
-        .statusCode(422)
-        .body("message", equalTo("invalid email or password"));
+        .statusCode(401)
+        .body("errors.credentials[0]", equalTo("invalid"));
   }
 }

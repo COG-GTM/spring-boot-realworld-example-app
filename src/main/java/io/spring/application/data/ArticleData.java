@@ -1,5 +1,6 @@
 package io.spring.application.data;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.spring.application.DateTimeCursor;
 import java.util.List;
@@ -12,7 +13,7 @@ import org.joda.time.DateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ArticleData implements io.spring.application.Node {
-  private String id;
+  @JsonIgnore private String id;
   private String slug;
   private String title;
   private String description;
@@ -27,7 +28,8 @@ public class ArticleData implements io.spring.application.Node {
   private ProfileData profileData;
 
   @Override
+  @JsonIgnore
   public DateTimeCursor getCursor() {
-    return new DateTimeCursor(updatedAt);
+    return new DateTimeCursor(createdAt);
   }
 }
