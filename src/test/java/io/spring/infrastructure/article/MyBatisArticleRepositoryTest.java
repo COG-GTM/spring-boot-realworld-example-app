@@ -6,6 +6,7 @@ import io.spring.core.article.Tag;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import io.spring.infrastructure.DbTestBase;
+import io.spring.infrastructure.mybatis.readservice.TagReadService;
 import io.spring.infrastructure.repository.MyBatisArticleRepository;
 import io.spring.infrastructure.repository.MyBatisUserRepository;
 import java.util.Arrays;
@@ -23,6 +24,8 @@ public class MyBatisArticleRepositoryTest extends DbTestBase {
   @Autowired private ArticleRepository articleRepository;
 
   @Autowired private UserRepository userRepository;
+
+  @Autowired private TagReadService tagReadService;
 
   private Article article;
 
@@ -115,5 +118,15 @@ public class MyBatisArticleRepositoryTest extends DbTestBase {
     Article fetched = articleRepository.findById(old.getId()).get();
     Assertions.assertTrue(fetched.getUpdatedAt().isAfter(createdAt));
     Assertions.assertEquals(createdAt.getMillis(), fetched.getCreatedAt().getMillis());
+  }
+
+  @Test
+  public void should_remove_tags_no_longer_used_by_any_article() {
+    articleRepository.save(article);
+
+    article.update("", "", "", Arrays.asList("go"));
+    articleRepository.save(article);
+
+    Assertions.assertEquals(Arrays.asList("go"), tagReadService.all());
   }
 }
