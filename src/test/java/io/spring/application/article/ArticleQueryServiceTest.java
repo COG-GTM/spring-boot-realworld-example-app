@@ -261,6 +261,13 @@ public class ArticleQueryServiceTest extends DbTestBase {
             .getTagList());
     Assertions.assertEquals(
         Arrays.asList("alpha", "java", "spring"),
+        queryService.findUserFeed(follower, new Page()).getArticleDatas().stream()
+            .filter(data -> data.getId().equals(sorted.getId()))
+            .findFirst()
+            .get()
+            .getTagList());
+    Assertions.assertEquals(
+        Arrays.asList("alpha", "java", "spring"),
         queryService
             .findUserFeedWithCursor(follower, new CursorPageParameter<>(null, 10, Direction.NEXT))
             .getData()
@@ -395,5 +402,16 @@ public class ArticleQueryServiceTest extends DbTestBase {
                 DateTimeCursor.parse(second.getStartCursor().toString()), 1, Direction.PREV));
     Assertions.assertEquals(1, back.getData().size());
     Assertions.assertEquals(article.getId(), back.getData().get(0).getId());
+    Assertions.assertTrue(back.hasPrevious());
+
+    CursorPager<ArticleData> backAll =
+        queryService.findUserFeedWithCursor(
+            follower,
+            new CursorPageParameter<DateTime>(
+                DateTimeCursor.parse(second.getStartCursor().toString()), 2, Direction.PREV));
+    Assertions.assertEquals(2, backAll.getData().size());
+    Assertions.assertEquals(newest.getId(), backAll.getData().get(0).getId());
+    Assertions.assertEquals(article.getId(), backAll.getData().get(1).getId());
+    Assertions.assertFalse(backAll.hasPrevious());
   }
 }
