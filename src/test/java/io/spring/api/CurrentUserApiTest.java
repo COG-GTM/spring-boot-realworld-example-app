@@ -233,6 +233,13 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
   }
 
   @Test
+  public void should_count_code_points_for_password_length_when_update_user() throws Exception {
+    putUser(singleField("password", "\uD83D\uDE00123456"))
+        .statusCode(422)
+        .body("errors.password[0]", equalTo("is too short (minimum is 8 characters)"));
+  }
+
+  @Test
   public void should_accept_password_of_minimum_length_when_update_user() throws Exception {
     when(userQueryService.findById(eq(user.getId()))).thenReturn(Optional.of(userData));
     putUser(singleField("password", "12345678")).statusCode(200);
