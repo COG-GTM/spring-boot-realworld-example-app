@@ -237,14 +237,15 @@ public class ArticleQueryServiceTest extends DbTestBase {
     User anotherUser = new User("other@email.com", "other", "123", "", "");
     userRepository.save(anotherUser);
     userRepository.saveRelation(new FollowRelation(anotherUser.getId(), user.getId()));
-    articleRepository.save(
+    Article older =
         new Article(
             "older",
             "desc",
             "body",
             Arrays.asList("go", "rust"),
             user.getId(),
-            new DateTime().minusDays(1)));
+            new DateTime().minusDays(1));
+    articleRepository.save(older);
 
     CursorPager<ArticleData> first =
         queryService.findUserFeedWithCursor(
@@ -258,6 +259,8 @@ public class ArticleQueryServiceTest extends DbTestBase {
         queryService.findUserFeedWithCursor(
             anotherUser, new CursorPageParameter<>(null, 1, Direction.PREV));
     Assertions.assertEquals(1, last.getData().size());
+    Assertions.assertTrue(last.hasPrevious());
+    Assertions.assertEquals(older.getId(), last.getData().get(0).getId());
     Assertions.assertEquals(2, last.getData().get(0).getTagList().size());
   }
 }
