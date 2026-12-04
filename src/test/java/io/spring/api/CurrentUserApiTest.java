@@ -2,6 +2,8 @@ package io.spring.api;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static org.hamcrest.core.IsEqual.equalTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -175,5 +177,106 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
         .put("/user")
         .then()
         .statusCode(401);
+  }
+
+  @Test
+  public void should_return_token_missing_error_body_without_token() throws Exception {
+    given()
+        .contentType("application/json")
+        .when()
+        .get("/user")
+        .then()
+        .statusCode(401)
+        .body("errors.token[0]", equalTo("is missing"));
+  }
+
+  @Test
+  public void should_return_token_invalid_error_body_with_invalid_token() throws Exception {
+    String invalidToken = "asdfasd";
+    when(jwtService.getSubFromToken(eq(invalidToken))).thenReturn(Optional.empty());
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + invalidToken)
+        .when()
+        .get("/user")
+        .then()
+        .statusCode(401)
+        .body("errors.token[0]", equalTo("is invalid"));
+  }
+
+  @Test
+  public void should_get_422_if_email_is_blank_when_update_user() throws Exception {
+    putUser(singleField("email", ""))
+        .statusCode(422)
+        .body("errors.email[0]", equalTo("can't be blank"));
+  }
+
+  @Test
+  public void should_get_422_if_username_is_null_when_update_user() throws Exception {
+    putUser(singleField("username", null))
+        .statusCode(422)
+        .body("errors.username[0]", equalTo("can't be blank"));
+  }
+
+  @Test
+  public void should_get_422_if_password_is_blank_when_update_user() throws Exception {
+    putUser(singleField("password", ""))
+        .statusCode(422)
+        .body("errors.password[0]", equalTo("can't be blank"));
+  }
+
+  @Test
+  public void should_get_422_if_password_is_too_short_when_update_user() throws Exception {
+    putUser(singleField("password", "1234567"))
+        .statusCode(422)
+        .body("errors.password[0]", equalTo("is too short (minimum is 8 characters)"));
+  }
+
+  @Test
+  public void should_count_code_points_for_password_length_when_update_user() throws Exception {
+    putUser(singleField("password", "\uD83D\uDE00123456"))
+        .statusCode(422)
+        .body("errors.password[0]", equalTo("is too short (minimum is 8 characters)"));
+  }
+
+  @Test
+  public void should_accept_password_of_minimum_length_when_update_user() throws Exception {
+    when(userQueryService.findById(eq(user.getId()))).thenReturn(Optional.of(userData));
+    putUser(singleField("password", "12345678")).statusCode(200);
+  }
+
+  @Test
+  public void should_clear_bio_but_keep_image_when_bio_is_empty() throws Exception {
+    user.update(null, null, null, "existing bio", defaultAvatar);
+    when(userQueryService.findById(eq(user.getId()))).thenReturn(Optional.of(userData));
+    putUser(singleField("bio", "")).statusCode(200);
+    assertNull(user.getBio());
+    assertEquals(defaultAvatar, user.getImage());
+  }
+
+  @Test
+  public void should_clear_image_when_image_is_null() throws Exception {
+    when(userQueryService.findById(eq(user.getId()))).thenReturn(Optional.of(userData));
+    putUser(singleField("image", null)).statusCode(200);
+    assertNull(user.getImage());
+  }
+
+  private io.restassured.module.mockmvc.response.ValidatableMockMvcResponse putUser(
+      Map<String, Object> param) {
+    return given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(param)
+        .when()
+        .put("/user")
+        .then();
+  }
+
+  private Map<String, Object> singleField(String field, Object value) {
+    Map<String, Object> user = new HashMap<>();
+    user.put(field, value);
+    Map<String, Object> param = new HashMap<>();
+    param.put("user", user);
+    return param;
   }
 }

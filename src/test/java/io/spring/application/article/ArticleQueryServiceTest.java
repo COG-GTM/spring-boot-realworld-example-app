@@ -233,6 +233,52 @@ public class ArticleQueryServiceTest extends DbTestBase {
   }
 
   @Test
+  public void should_return_tags_sorted_by_name() {
+    Article sorted =
+        new Article(
+            "sorted", "desc", "body", Arrays.asList("spring", "alpha", "java"), user.getId());
+    articleRepository.save(sorted);
+
+    Assertions.assertEquals(
+        Arrays.asList("alpha", "java", "spring"),
+        queryService.findById(sorted.getId(), user).get().getTagList());
+    Assertions.assertEquals(
+        Arrays.asList("alpha", "java", "spring"),
+        queryService.findBySlug(sorted.getSlug(), user).get().getTagList());
+
+    User follower = new User("sorter@email.com", "sorter", "123", "", "");
+    userRepository.save(follower);
+    userRepository.saveRelation(new FollowRelation(follower.getId(), user.getId()));
+    Assertions.assertEquals(
+        Arrays.asList("alpha", "java", "spring"),
+        queryService
+            .findRecentArticles(null, null, null, new Page(), user)
+            .getArticleDatas()
+            .stream()
+            .filter(data -> data.getId().equals(sorted.getId()))
+            .findFirst()
+            .get()
+            .getTagList());
+    Assertions.assertEquals(
+        Arrays.asList("alpha", "java", "spring"),
+        queryService.findUserFeed(follower, new Page()).getArticleDatas().stream()
+            .filter(data -> data.getId().equals(sorted.getId()))
+            .findFirst()
+            .get()
+            .getTagList());
+    Assertions.assertEquals(
+        Arrays.asList("alpha", "java", "spring"),
+        queryService
+            .findUserFeedWithCursor(follower, new CursorPageParameter<>(null, 10, Direction.NEXT))
+            .getData()
+            .stream()
+            .filter(data -> data.getId().equals(sorted.getId()))
+            .findFirst()
+            .get()
+            .getTagList());
+  }
+
+  @Test
   public void should_page_cursor_feed_by_article_not_tag_rows() {
     User anotherUser = new User("other@email.com", "other", "123", "", "");
     userRepository.save(anotherUser);
@@ -262,5 +308,110 @@ public class ArticleQueryServiceTest extends DbTestBase {
     Assertions.assertTrue(last.hasPrevious());
     Assertions.assertEquals(older.getId(), last.getData().get(0).getId());
     Assertions.assertEquals(2, last.getData().get(0).getTagList().size());
+  }
+
+  @Test
+  public void should_page_by_created_at_after_older_article_is_edited() {
+    Article older =
+        new Article(
+            "older",
+            "desc",
+            "body",
+            Arrays.asList("go"),
+            user.getId(),
+            new DateTime().minusHours(1));
+    articleRepository.save(older);
+    older.update("", "", "edited body", null);
+    articleRepository.save(older);
+
+    CursorPager<ArticleData> first =
+        queryService.findRecentArticlesWithCursor(
+            null, null, null, new CursorPageParameter<>(null, 1, Direction.NEXT), user);
+    Assertions.assertEquals(article.getId(), first.getData().get(0).getId());
+    Assertions.assertTrue(first.hasNext());
+
+    CursorPager<ArticleData> second =
+        queryService.findRecentArticlesWithCursor(
+            null,
+            null,
+            null,
+            new CursorPageParameter<DateTime>(
+                DateTimeCursor.parse(first.getEndCursor().toString()), 1, Direction.NEXT),
+            user);
+    Assertions.assertEquals(1, second.getData().size());
+    Assertions.assertEquals(older.getId(), second.getData().get(0).getId());
+    Assertions.assertFalse(second.hasNext());
+
+    CursorPager<ArticleData> third =
+        queryService.findRecentArticlesWithCursor(
+            null,
+            null,
+            null,
+            new CursorPageParameter<DateTime>(
+                DateTimeCursor.parse(second.getEndCursor().toString()), 1, Direction.NEXT),
+            user);
+    Assertions.assertTrue(third.getData().isEmpty());
+  }
+
+  @Test
+  public void should_page_feed_by_created_at_after_older_article_is_edited() {
+    User follower = new User("follower@email.com", "follower", "123", "", "");
+    userRepository.save(follower);
+    userRepository.saveRelation(new FollowRelation(follower.getId(), user.getId()));
+    Article older =
+        new Article(
+            "older",
+            "desc",
+            "body",
+            Arrays.asList("go"),
+            user.getId(),
+            new DateTime().minusHours(1));
+    articleRepository.save(older);
+    older.update("", "", "edited body", null);
+    articleRepository.save(older);
+
+    CursorPager<ArticleData> first =
+        queryService.findUserFeedWithCursor(
+            follower, new CursorPageParameter<>(null, 1, Direction.NEXT));
+    Assertions.assertEquals(article.getId(), first.getData().get(0).getId());
+    Assertions.assertTrue(first.hasNext());
+
+    CursorPager<ArticleData> second =
+        queryService.findUserFeedWithCursor(
+            follower,
+            new CursorPageParameter<DateTime>(
+                DateTimeCursor.parse(first.getEndCursor().toString()), 1, Direction.NEXT));
+    Assertions.assertEquals(1, second.getData().size());
+    Assertions.assertEquals(older.getId(), second.getData().get(0).getId());
+    Assertions.assertFalse(second.hasNext());
+
+    Article newest =
+        new Article(
+            "newest",
+            "desc",
+            "body",
+            Arrays.asList("go"),
+            user.getId(),
+            new DateTime().plusHours(1));
+    articleRepository.save(newest);
+
+    CursorPager<ArticleData> back =
+        queryService.findUserFeedWithCursor(
+            follower,
+            new CursorPageParameter<DateTime>(
+                DateTimeCursor.parse(second.getStartCursor().toString()), 1, Direction.PREV));
+    Assertions.assertEquals(1, back.getData().size());
+    Assertions.assertEquals(article.getId(), back.getData().get(0).getId());
+    Assertions.assertTrue(back.hasPrevious());
+
+    CursorPager<ArticleData> backAll =
+        queryService.findUserFeedWithCursor(
+            follower,
+            new CursorPageParameter<DateTime>(
+                DateTimeCursor.parse(second.getStartCursor().toString()), 2, Direction.PREV));
+    Assertions.assertEquals(2, backAll.getData().size());
+    Assertions.assertEquals(newest.getId(), backAll.getData().get(0).getId());
+    Assertions.assertEquals(article.getId(), backAll.getData().get(1).getId());
+    Assertions.assertFalse(backAll.hasPrevious());
   }
 }

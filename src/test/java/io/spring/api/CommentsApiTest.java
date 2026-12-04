@@ -1,6 +1,8 @@
 package io.spring.api;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
+import static org.hamcrest.Matchers.hasKey;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -161,5 +163,59 @@ public class CommentsApiTest extends TestWithCurrentUser {
         .delete("/articles/{slug}/comments/{id}", article.getSlug(), comment.getId())
         .then()
         .statusCode(403);
+  }
+
+  @Test
+  public void should_return_error_body_when_article_not_found_for_comments() throws Exception {
+    when(articleRepository.findBySlug(eq("missing"))).thenReturn(Optional.empty());
+    given()
+        .when()
+        .get("/articles/{slug}/comments", "missing")
+        .then()
+        .statusCode(404)
+        .body("errors.article[0]", equalTo("not found"));
+  }
+
+  @Test
+  public void should_return_error_body_when_comment_not_found() throws Exception {
+    when(commentRepository.findById(eq(article.getId()), eq("missing")))
+        .thenReturn(Optional.empty());
+    given()
+        .header("Authorization", "Token " + token)
+        .when()
+        .delete("/articles/{slug}/comments/{id}", article.getSlug(), "missing")
+        .then()
+        .statusCode(404)
+        .body("errors.comment[0]", equalTo("not found"));
+  }
+
+  @Test
+  public void should_return_forbidden_error_body_when_delete_others_comment() throws Exception {
+    User anotherUser = new User("other@example.com", "other", "123", "", "");
+    String anotherToken = "another-token";
+    when(jwtService.getSubFromToken(eq(anotherToken))).thenReturn(Optional.of(anotherUser.getId()));
+    when(userRepository.findById(eq(anotherUser.getId()))).thenReturn(Optional.of(anotherUser));
+    when(commentRepository.findById(eq(article.getId()), eq(comment.getId())))
+        .thenReturn(Optional.of(comment));
+
+    given()
+        .header("Authorization", "Token " + anotherToken)
+        .when()
+        .delete("/articles/{slug}/comments/{id}", article.getSlug(), comment.getId())
+        .then()
+        .statusCode(403)
+        .body("errors.comment[0]", equalTo("forbidden"));
+  }
+
+  @Test
+  public void should_not_expose_cursor_in_comment_response() throws Exception {
+    when(commentQueryService.findByArticleId(anyString(), eq(null)))
+        .thenReturn(Arrays.asList(commentData));
+    RestAssuredMockMvc.when()
+        .get("/articles/{slug}/comments", article.getSlug())
+        .then()
+        .statusCode(200)
+        .body("comments[0].id", equalTo(comment.getId()))
+        .body("comments[0]", not(hasKey("cursor")));
   }
 }

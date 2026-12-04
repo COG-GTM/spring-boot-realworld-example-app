@@ -1,18 +1,111 @@
 package io.spring.application.user;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import org.junit.jupiter.api.Assertions;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 public class UserServiceTest {
-  private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
-  private final UserService userService =
-      new UserService(mock(UserRepository.class), passwordEncoder);
+  private UserRepository userRepository;
+  private PasswordEncoder passwordEncoder;
+  private UserService userService;
+  private User user;
+
+  @BeforeEach
+  public void setUp() {
+    userRepository = mock(UserRepository.class);
+    passwordEncoder = new BCryptPasswordEncoder();
+    userService = new UserService(userRepository, passwordEncoder);
+    user = new User("john@jacob.com", "johnjacob", "123", "old bio", "old image");
+  }
+
+  @Test
+  public void should_create_user_with_null_bio_and_image() {
+    User created =
+        userService.createUser(new RegisterParam("new@example.com", "newuser", "password"));
+
+    assertNull(created.getBio());
+    assertNull(created.getImage());
+    assertTrue(passwordEncoder.matches("password", created.getPassword()));
+    verify(userRepository).save(created);
+  }
+
+  @Test
+  public void should_keep_bio_and_image_when_absent_from_request() {
+    UpdateUserParam param = new UpdateUserParam();
+    param.setUsername("renamed");
+
+    userService.updateUser(new UpdateUserCommand(user, param));
+
+    assertEquals("renamed", user.getUsername());
+    assertEquals("old bio", user.getBio());
+    assertEquals("old image", user.getImage());
+    verify(userRepository).save(user);
+  }
+
+  @Test
+  public void should_keep_bio_and_image_when_built_with_null_fields() {
+    UpdateUserParam param =
+        UpdateUserParam.builder()
+            .email("new@example.com")
+            .username(null)
+            .password(null)
+            .bio(null)
+            .image(null)
+            .build();
+
+    userService.updateUser(new UpdateUserCommand(user, param));
+
+    assertEquals("new@example.com", user.getEmail());
+    assertEquals("old bio", user.getBio());
+    assertEquals("old image", user.getImage());
+  }
+
+  @Test
+  public void should_clear_bio_and_image_when_sent_empty_or_null() {
+    UpdateUserParam param = new UpdateUserParam();
+    param.setBio("");
+    param.setImage(null);
+
+    userService.updateUser(new UpdateUserCommand(user, param));
+
+    assertNull(user.getBio());
+    assertNull(user.getImage());
+  }
+
+  @Test
+  public void should_set_bio_and_image_when_provided() {
+    UpdateUserParam param = new UpdateUserParam();
+    param.setBio("new bio");
+    param.setImage("new image");
+
+    userService.updateUser(new UpdateUserCommand(user, param));
+
+    assertEquals("new bio", user.getBio());
+    assertEquals("new image", user.getImage());
+  }
+
+  @Test
+  public void should_track_presence_of_fields_set_via_setters() {
+    UpdateUserParam param = new UpdateUserParam();
+    param.setEmail("a@b.com");
+    param.setPassword("secret12");
+
+    assertTrue(param.isEmailPresent());
+    assertTrue(param.isPasswordPresent());
+    assertEquals(false, param.isUsernamePresent());
+    assertEquals(false, param.isBioPresent());
+    assertEquals(false, param.isImagePresent());
+  }
 
   @Test
   public void should_hash_new_password_on_update() {

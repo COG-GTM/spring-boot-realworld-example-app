@@ -70,4 +70,18 @@ public class MyBatisUserRepositoryTest extends DbTestBase {
     userRepository.removeRelation(followRelation);
     Assertions.assertFalse(userRepository.findRelation(user.getId(), other.getId()).isPresent());
   }
+
+  @Test
+  public void should_persist_cleared_bio_and_image() {
+    User profiled = new User("bio@example.com", "biouser", "123", "some bio", "some image");
+    userRepository.save(profiled);
+
+    profiled.update(null, null, null, null, null);
+    userRepository.save(profiled);
+
+    User fetched = userRepository.findById(profiled.getId()).get();
+    Assertions.assertNull(fetched.getBio());
+    Assertions.assertNull(fetched.getImage());
+    Assertions.assertEquals("biouser", fetched.getUsername());
+  }
 }

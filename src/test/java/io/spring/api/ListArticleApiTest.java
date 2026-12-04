@@ -6,6 +6,7 @@ import static java.util.Arrays.asList;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 
@@ -82,5 +83,24 @@ public class ListArticleApiTest extends TestWithCurrentUser {
         .statusCode(200)
         .body("articles[0].slug", notNullValue())
         .body("articles[0]", not(hasKey("body")));
+  }
+
+  @Test
+  public void should_omit_body_and_id_in_article_list() throws Exception {
+    ArticleDataList articleDataList = new ArticleDataList(asList(articleDataFixture("1", user)), 5);
+    when(articleQueryService.findRecentArticles(
+            eq(null), eq(null), eq(null), eq(new Page(0, 20)), eq(null)))
+        .thenReturn(articleDataList);
+
+    RestAssuredMockMvc.when()
+        .get("/articles")
+        .then()
+        .statusCode(200)
+        .body("articlesCount", equalTo(5))
+        .body("articles.size()", equalTo(1))
+        .body("articles[0].slug", equalTo("title-1"))
+        .body("articles[0]", not(hasKey("body")))
+        .body("articles[0]", not(hasKey("id")))
+        .body("articles[0]", not(hasKey("cursor")));
   }
 }
