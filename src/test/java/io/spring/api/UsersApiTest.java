@@ -111,6 +111,39 @@ public class UsersApiTest {
   }
 
   @Test
+  public void should_show_error_message_for_too_long_password() throws Exception {
+    Map<String, Object> param = prepareRegisterParameter("john@jacob.com", "johnjacob");
+    ((Map<String, Object>) param.get("user")).put("password", "a".repeat(73));
+
+    given()
+        .contentType("application/json")
+        .body(param)
+        .when()
+        .post("/users")
+        .prettyPeek()
+        .then()
+        .statusCode(422)
+        .body("errors.password[0]", equalTo("is too long"));
+  }
+
+  @Test
+  public void should_count_password_length_in_utf8_bytes() throws Exception {
+    Map<String, Object> param = prepareRegisterParameter("john@jacob.com", "johnjacob");
+    // 37 characters, 74 UTF-8 bytes
+    ((Map<String, Object>) param.get("user")).put("password", "\u00e9".repeat(37));
+
+    given()
+        .contentType("application/json")
+        .body(param)
+        .when()
+        .post("/users")
+        .prettyPeek()
+        .then()
+        .statusCode(422)
+        .body("errors.password[0]", equalTo("is too long"));
+  }
+
+  @Test
   public void should_show_error_message_for_invalid_email() throws Exception {
     String email = "johnxjacob.com";
     String username = "johnjacob";

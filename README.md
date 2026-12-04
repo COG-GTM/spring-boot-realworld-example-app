@@ -40,7 +40,7 @@ The secret key is stored in `application.properties`.
 
 # Database
 
-It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database.
+It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database. Flyway 10+ ships most database support as separate modules, so switching to another database (e.g. PostgreSQL) also needs its Flyway module (e.g. `org.flywaydb:flyway-database-postgresql`) in `build.gradle`.
 
 # Getting started
 
