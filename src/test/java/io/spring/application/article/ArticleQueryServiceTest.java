@@ -275,4 +275,45 @@ public class ArticleQueryServiceTest extends DbTestBase {
     Assertions.assertEquals(1, last.getData().size());
     Assertions.assertEquals(2, last.getData().get(0).getTagList().size());
   }
+
+  @Test
+  public void should_page_by_created_at_after_older_article_is_edited() {
+    Article older =
+        new Article(
+            "older",
+            "desc",
+            "body",
+            Arrays.asList("go"),
+            user.getId(),
+            new DateTime().minusHours(1));
+    articleRepository.save(older);
+    older.update("", "", "edited body", null);
+    articleRepository.save(older);
+
+    CursorPager<ArticleData> first =
+        queryService.findRecentArticlesWithCursor(
+            null, null, null, new CursorPageParameter<>(null, 1, Direction.NEXT), user);
+    Assertions.assertEquals(article.getId(), first.getData().get(0).getId());
+
+    CursorPager<ArticleData> second =
+        queryService.findRecentArticlesWithCursor(
+            null,
+            null,
+            null,
+            new CursorPageParameter<DateTime>(
+                DateTimeCursor.parse(first.getEndCursor().toString()), 1, Direction.NEXT),
+            user);
+    Assertions.assertEquals(1, second.getData().size());
+    Assertions.assertEquals(older.getId(), second.getData().get(0).getId());
+
+    CursorPager<ArticleData> third =
+        queryService.findRecentArticlesWithCursor(
+            null,
+            null,
+            null,
+            new CursorPageParameter<DateTime>(
+                DateTimeCursor.parse(second.getEndCursor().toString()), 1, Direction.NEXT),
+            user);
+    Assertions.assertTrue(third.getData().isEmpty());
+  }
 }
