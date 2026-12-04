@@ -12,12 +12,14 @@ import io.spring.infrastructure.repository.MyBatisUserRepository;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.stream.Collectors;
+import javax.sql.DataSource;
 import org.joda.time.DateTime;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 @Import({MyBatisArticleRepository.class, MyBatisUserRepository.class})
 public class MyBatisArticleRepositoryTest extends DbTestBase {
@@ -26,6 +28,8 @@ public class MyBatisArticleRepositoryTest extends DbTestBase {
   @Autowired private UserRepository userRepository;
 
   @Autowired private TagReadService tagReadService;
+
+  @Autowired private DataSource dataSource;
 
   private Article article;
 
@@ -150,5 +154,12 @@ public class MyBatisArticleRepositoryTest extends DbTestBase {
     articleRepository.remove(article);
 
     Assertions.assertEquals(Arrays.asList("java"), tagReadService.all());
+    Assertions.assertEquals(
+        0,
+        new JdbcTemplate(dataSource)
+            .queryForObject(
+                "select count(*) from article_tags where article_id = ?",
+                Integer.class,
+                article.getId()));
   }
 }
