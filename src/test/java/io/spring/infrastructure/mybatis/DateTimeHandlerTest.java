@@ -2,14 +2,17 @@ package io.spring.infrastructure.mybatis;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.sql.CallableStatement;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Timestamp;
@@ -51,5 +54,55 @@ public class DateTimeHandlerTest {
     List<Calendar> captured = calendars.getAllValues();
     assertNotSame(captured.get(0), captured.get(1));
     captured.forEach(c -> assertEquals("UTC", c.getTimeZone().getID()));
+  }
+
+  @Test
+  public void should_set_null_timestamp_with_utc_calendar_for_null_parameter() throws Exception {
+    PreparedStatement ps = mock(PreparedStatement.class);
+
+    handler.setParameter(ps, 1, null, null);
+
+    ArgumentCaptor<Calendar> calendar = ArgumentCaptor.forClass(Calendar.class);
+    verify(ps).setTimestamp(eq(1), eq(null), calendar.capture());
+    assertEquals("UTC", calendar.getValue().getTimeZone().getID());
+  }
+
+  @Test
+  public void should_read_result_by_column_index_with_utc_calendar() throws Exception {
+    ResultSet rs = mock(ResultSet.class);
+    Timestamp timestamp = new Timestamp(1_700_000_000_000L);
+    when(rs.getTimestamp(eq(3), any(Calendar.class))).thenReturn(timestamp);
+
+    assertEquals(new DateTime(timestamp.getTime()), handler.getResult(rs, 3));
+
+    ArgumentCaptor<Calendar> calendar = ArgumentCaptor.forClass(Calendar.class);
+    verify(rs).getTimestamp(eq(3), calendar.capture());
+    assertEquals("UTC", calendar.getValue().getTimeZone().getID());
+  }
+
+  @Test
+  public void should_read_callable_statement_result_with_utc_calendar() throws Exception {
+    CallableStatement cs = mock(CallableStatement.class);
+    Timestamp timestamp = new Timestamp(1_700_000_000_000L);
+    when(cs.getTimestamp(eq(2), any(Calendar.class))).thenReturn(timestamp);
+
+    assertEquals(new DateTime(timestamp.getTime()), handler.getResult(cs, 2));
+
+    ArgumentCaptor<Calendar> calendar = ArgumentCaptor.forClass(Calendar.class);
+    verify(cs).getTimestamp(eq(2), calendar.capture());
+    assertEquals("UTC", calendar.getValue().getTimeZone().getID());
+  }
+
+  @Test
+  public void should_return_null_when_stored_timestamp_is_null() throws Exception {
+    ResultSet rs = mock(ResultSet.class);
+    CallableStatement cs = mock(CallableStatement.class);
+    when(rs.getTimestamp(anyString(), any(Calendar.class))).thenReturn(null);
+    when(rs.getTimestamp(anyInt(), any(Calendar.class))).thenReturn(null);
+    when(cs.getTimestamp(anyInt(), any(Calendar.class))).thenReturn(null);
+
+    assertNull(handler.getResult(rs, "created_at"));
+    assertNull(handler.getResult(rs, 1));
+    assertNull(handler.getResult(cs, 1));
   }
 }
