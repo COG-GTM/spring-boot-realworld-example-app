@@ -104,5 +104,8 @@ public class DateTimeHandlerTest {
     assertNull(handler.getResult(rs, "created_at"));
     assertNull(handler.getResult(rs, 1));
     assertNull(handler.getResult(cs, 1));
+    verify(rs).getTimestamp(eq("created_at"), any(Calendar.class));
+    verify(rs).getTimestamp(eq(1), any(Calendar.class));
+    verify(cs).getTimestamp(eq(1), any(Calendar.class));
   }
 }
