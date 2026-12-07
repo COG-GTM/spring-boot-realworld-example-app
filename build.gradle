@@ -29,7 +29,6 @@ ext['spring-security.version'] = '5.7.14'
 ext['tomcat.version'] = '9.0.124'
 ext['logback.version'] = '1.2.13'
 ext['snakeyaml.version'] = '1.33'
-ext['jackson-bom.version'] = '2.15.4'
 
 configurations {
     compileOnly {
