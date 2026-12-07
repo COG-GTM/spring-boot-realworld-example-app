@@ -104,7 +104,7 @@ Runtime configuration lives in [`src/main/resources/application.properties`](src
 | `spring.datasource.url` | `jdbc:sqlite:dev.db` | Database location. |
 | `spring.jackson.deserialization.UNWRAP_ROOT_VALUE` | `true` | Request bodies use RealWorld root wrappers (`{"user": {...}}`, `{"article": {...}}`). |
 | `image.default` | `https://static.productionready.io/images/smiley-cyrus.jpg` | Avatar assigned to newly registered users. |
-| `jwt.secret` | committed sample value | HS512 signing key for JWTs. **Override this outside local development** (e.g. `JWT_SECRET=... ./gradlew bootRun`). |
+| `jwt.secret` | committed sample value | HMAC signing key for JWTs. **Override this outside local development** (e.g. `JWT_SECRET=... ./gradlew bootRun`). JJWT picks the algorithm from the key length, so use at least 64 bytes for HS512 (the sample qualifies). With a key under 32 bytes, register and login fail with `500` (`WeakKeyException`). |
 | `jwt.sessionTime` | `86400` | Token lifetime in seconds (24 h). |
 | `mybatis.*` | see file | Mapper XML location (`mapper/*.xml`), type handlers, camelCase mapping. |
 
