@@ -52,7 +52,7 @@ Known issue: `PUT /user` (and the GraphQL `updateUser` mutation) stores a new `p
 | `POST` | `/articles/{slug}/favorite` | required | | `200` `{"article": {...}}` |
 | `DELETE` | `/articles/{slug}/favorite` | required | | `200` `{"article": {...}}` |
 
-`article` object: `slug`, `title`, `description`, `body`, `tagList`, `createdAt`, `updatedAt`, `favorited`, `favoritesCount`, `author` (profile). The current implementation also serializes two fields that are not in the RealWorld spec: `id` and `cursor` (`{"data": "<updatedAt>"}`). Known issue: `ArticleMapper.update` does not write `updated_at`, so `updatedAt` stays equal to `createdAt` after an edit.
+`article` object: `slug`, `title`, `description`, `body`, `tagList`, `createdAt`, `updatedAt`, `favorited`, `favoritesCount`, `author` (profile). The current implementation also serializes two fields that are not in the RealWorld spec: `id` and `cursor` (`{"data": "<updatedAt>"}`). Known issue: `GET /articles/{slug}` and the GraphQL `article` query return `favoritesCount: 0` to anonymous callers, because `ArticleQueryService.findBySlug` loads the count only for an authenticated user (lists always load it). Known issue: `ArticleMapper.update` does not write `updated_at`, so `updatedAt` stays equal to `createdAt` after an edit.
 
 ### Comments
 
