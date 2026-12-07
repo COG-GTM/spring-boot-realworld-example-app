@@ -77,7 +77,7 @@ Known issue: `PUT /user` (and the GraphQL `updateUser` mutation) stores a new `p
 curl -X POST localhost:8080/users -H 'Content-Type: application/json' \
   -d '{"user":{"email":"jake@example.com","username":"jake","password":"secret12"}}'
 
-# Log in and capture the token
+# Log in and capture the token (requires jq)
 TOKEN=$(curl -s -X POST localhost:8080/users/login -H 'Content-Type: application/json' \
   -d '{"user":{"email":"jake@example.com","password":"secret12"}}' | jq -r .user.token)
 
