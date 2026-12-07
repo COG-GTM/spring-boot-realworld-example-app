@@ -5,6 +5,7 @@ import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
@@ -88,6 +89,33 @@ public class CommentsApiTest extends TestWithCurrentUser {
         .then()
         .statusCode(201)
         .body("comment.body", equalTo(commentData.getBody()));
+  }
+
+  @Test
+  public void should_get_404_when_creating_comment_on_missing_article() throws Exception {
+    Map<String, Object> param =
+        new HashMap<String, Object>() {
+          {
+            put(
+                "comment",
+                new HashMap<String, Object>() {
+                  {
+                    put("body", "comment content");
+                  }
+                });
+          }
+        };
+    when(articleRepository.findBySlug(eq("not-exists"))).thenReturn(Optional.empty());
+
+    given()
+        .contentType("application/json")
+        .header("Authorization", "Token " + token)
+        .body(param)
+        .when()
+        .post("/articles/{slug}/comments", "not-exists")
+        .then()
+        .statusCode(404);
+    verify(articleRepository).findBySlug(eq("not-exists"));
   }
 
   @Test
