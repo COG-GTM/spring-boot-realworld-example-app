@@ -45,7 +45,7 @@ Known issue: `PUT /user` (and the GraphQL `updateUser` mutation) stores a new `p
 | --- | --- | --- | --- | --- |
 | `GET` | `/articles` | optional | Query params: `tag`, `author`, `favorited` (username), `offset` (default 0), `limit` (default 20, max 100). Newest first. | `200` `{"articles": [...], "articlesCount": n}` |
 | `GET` | `/articles/feed` | required | Articles by users the caller follows. `offset`, `limit` as above. The query has no `ORDER BY`, so order is not guaranteed. `offset`/`limit` apply to article-tag joined rows rather than articles, so with multi-tag articles a page can hold fewer articles and partial `tagList`s. | `200` same shape |
-| `POST` | `/articles` | required | `{"article": {"title", "description", "body", "tagList"}}`. The title must produce a unique slug. Send `tagList` (use `[]` for no tags): omitting it currently causes a `500`. | `200` `{"article": {...}}` |
+| `POST` | `/articles` | required | `{"article": {"title", "description", "body", "tagList"}}`. The title must produce a unique slug. Send `tagList` (use `[]` for no tags): omitting it currently causes a `500`. Omitting `title` also returns `500` instead of `422`, because the duplicate-slug validator calls `Article.toSlug(null)`. | `200` `{"article": {...}}` |
 | `GET` | `/articles/{slug}` | optional | The slug `feed` is reserved: `GET /articles/feed` goes to the feed endpoint, so an article with that slug can't be fetched here. | `200` `{"article": {...}}` |
 | `PUT` | `/articles/{slug}` | required, author only | `{"article": {"title"?, "description"?, "body"?}}`. A new title regenerates the slug. Tags cannot be updated. | `200` `{"article": {...}}` |
 | `DELETE` | `/articles/{slug}` | required, author only | | `204` |
