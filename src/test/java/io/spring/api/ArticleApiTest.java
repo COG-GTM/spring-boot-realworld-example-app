@@ -130,6 +130,7 @@ public class ArticleApiTest extends TestWithCurrentUser {
         .put("/articles/{slug}", "not-exists")
         .then()
         .statusCode(404);
+    verify(articleRepository).findBySlug(eq("not-exists"));
   }
 
   @Test
