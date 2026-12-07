@@ -173,6 +173,8 @@ query {
 }
 ```
 
+Mutations need the request to carry `Authorization: Token <jwt>`; the server keeps no session, so logging in through another call is not enough.
+
 ```graphql
 mutation {
   createArticle(input: {title: "Hello GraphQL", description: "First post", body: "...", tagList: ["intro"]}) {
