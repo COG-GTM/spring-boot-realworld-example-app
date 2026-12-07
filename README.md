@@ -82,7 +82,7 @@ java -jar build/libs/*-0.0.1-SNAPSHOT.jar   # jar name follows the project direc
 
 ### Run with Docker
 
-Requires Docker. Spring Boot's buildpack support builds the image; no `Dockerfile` is needed.
+Requires Docker. Spring Boot's buildpack support builds the image; no `Dockerfile` is needed. The default builder used by Spring Boot 2.6 (`paketobuildpacks/builder:base`) is amd64-only, so ARM64 hosts need x86 emulation.
 
 ```bash
 ./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
