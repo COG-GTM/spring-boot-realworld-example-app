@@ -9,7 +9,7 @@ These are implemented in `src/pages` and `src/components`:
 - **Authentication.** Register, log in and log out. The JWT is kept in `localStorage` and sent as `Authorization: Token <jwt>`.
 - **Home.** Global feed, a "Your Feed" tab for logged-in users, and filtering by popular tag (`GET /tags`). Each list requests the first 20 articles, and there are no pagination controls yet. "Your Feed" can show fewer than 20 even when more exist, because the backend feed query limits article-tag joined rows, not articles.
 - **Articles.** View, create, edit and delete (authors only). Tags are added in the editor when creating an article. Tag changes made while editing an existing article are not saved, because the backend `PUT /articles/{slug}` ignores `tagList`. The body is shown as plain text (`whitespace-pre-wrap`), not rendered Markdown.
-- **Comments.** List, add and delete comments on an article.
+- **Comments.** List, add and delete comments on an article. The delete button is shown only to the comment's author, although the backend also lets the article's author delete it.
 - **Social.** Favorite or unfavorite articles and follow or unfollow authors.
 - **Profiles.** User info with "My Articles" and "Favorited Articles" tabs.
 - **Settings.** Update image, username, bio, email and password. Note: the backend currently stores an updated password without hashing it, so logging in with the new password fails (see [`docs/API.md`](../docs/API.md#users-and-authentication)).
