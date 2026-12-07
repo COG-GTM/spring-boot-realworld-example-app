@@ -138,7 +138,7 @@ Nested connections are also available: `Article.comments`, `Profile.articles`, `
 | `updateArticle(slug, changes: UpdateArticleInput!)` | required, author only | `ArticlePayload` |
 | `favoriteArticle(slug)` / `unfavoriteArticle(slug)` | required | `ArticlePayload` |
 | `deleteArticle(slug)` | required, author only | `DeletionStatus` |
-| `addComment(slug, body)` | required | `CommentPayload`. Unlike REST, a blank `body` is not rejected and the comment is saved. |
+| `addComment(slug, body)` | required | `CommentPayload`. Unlike REST, a blank `body` is not rejected and the comment is saved. Selecting `comment { article { ... } }` fails with an `INTERNAL` `ClassCastException` and nulls the comment (the comment is still saved); the same happens for `Comment.article` in `Article.comments` listings. |
 | `deleteComment(slug, id)` | required, comment or article author | `DeletionStatus` |
 
 ### Pagination
