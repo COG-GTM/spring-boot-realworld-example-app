@@ -7,7 +7,7 @@ A React + TypeScript single-page app for the Spring Boot RealWorld API in this r
 These are implemented in `src/pages` and `src/components`:
 
 - **Authentication.** Register, log in and log out. The JWT is kept in `localStorage` and sent as `Authorization: Token <jwt>`.
-- **Home.** Global feed, a "Your Feed" tab for logged-in users, and filtering by popular tag (`GET /tags`). Each list loads the first 20 articles; there are no pagination controls yet.
+- **Home.** Global feed, a "Your Feed" tab for logged-in users, and filtering by popular tag (`GET /tags`). Each list requests the first 20 articles, and there are no pagination controls yet. "Your Feed" can show fewer than 20 even when more exist, because the backend feed query limits article-tag joined rows, not articles.
 - **Articles.** View, create, edit and delete (authors only). Tags are added in the editor when creating an article. Tag changes made while editing an existing article are not saved, because the backend `PUT /articles/{slug}` ignores `tagList`. The body is shown as plain text (`whitespace-pre-wrap`), not rendered Markdown.
 - **Comments.** List, add and delete comments on an article.
 - **Social.** Favorite or unfavorite articles and follow or unfollow authors.

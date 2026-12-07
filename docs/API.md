@@ -95,7 +95,7 @@ curl 'localhost:8080/articles?tag=intro&limit=10'
 | Status | When | Body |
 | --- | --- | --- |
 | `401` | Missing or invalid token on a protected route | empty |
-| `403` | Authenticated but not allowed (editing someone else's article or comment) | Spring Boot default error JSON: `{"timestamp", "status", "error", "path"}` |
+| `403` | Authenticated but not allowed (updating or deleting someone else's article, or deleting a comment when you are neither its author nor the article's author) | Spring Boot default error JSON: `{"timestamp", "status", "error", "path"}` |
 | `404` | Unknown article, comment or profile, or unfollowing a user you do not follow | Spring Boot default error JSON (same shape as `403`) |
 | `422` | Validation failure | `{"errors": {"<field>": ["<message>", ...]}}` |
 | `422` | Wrong email or password on login | `{"message": "invalid email or password"}` |
@@ -119,7 +119,7 @@ Validation example (`POST /users` with an invalid body):
 | --- | --- | --- |
 | `article(slug: String!)` | optional | `Article` |
 | `articles(first, after, last, before, authoredBy, favoritedBy, withTag)` | optional | `ArticlesConnection` |
-| `feed(first, after, last, before)` | required (anonymous calls fail with an `INTERNAL` `NullPointerException` error) | `ArticlesConnection` |
+| `feed(first, after, last, before)` | required (an anonymous call that passes `first` or `last` fails with an `INTERNAL` `NullPointerException` error; without either, the pagination `IllegalArgumentException` is raised first) | `ArticlesConnection` |
 | `me` | required. The `Authorization` header must be present (otherwise an `INTERNAL` error); returns `null` if the token does not authenticate | `User` |
 | `profile(username: String!)` | optional | `ProfilePayload` |
 | `tags` | – | `[String]` |

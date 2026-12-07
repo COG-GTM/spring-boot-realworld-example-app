@@ -59,7 +59,7 @@ Command services are annotated with `@Validated`, so violations raise `Constrain
 - **Slugs.** `Article.toSlug(title)` lowercases the title and replaces runs of whitespace and some punctuation (`&`, `?`, `,`, `.`, curly quotes, full-width forms) with `-`. Changing the title in an update regenerates the slug.
 - **Tags.** Tags are stored once in `tags` and linked through `article_tags`. `MyBatisArticleRepository` inserts missing tags when an article is saved. Tags cannot be changed after creation: `UpdateArticleParam` and the GraphQL `UpdateArticleInput` only accept `title`, `description` and `body`.
 - **Authorization.** `AuthorizationService.canWriteArticle` lets only the author update or delete an article. `canWriteComment` lets the comment author or the article author delete a comment. Failed checks return 403 (`NoAuthorizationException`) in REST.
-- **IDs.** Entities use random UUID strings as primary keys.
+- **IDs.** `User`, `Article`, `Comment` and `Tag` use random UUID strings as primary keys. `ArticleFavorite` and `FollowRelation` have no ID of their own: `article_favorites` uses the composite key `(article_id, user_id)`, and `follows` declares no primary key.
 
 ## Persistence
 
@@ -74,7 +74,7 @@ Command services are annotated with `@Validated`, so violations raise `Constrain
 - Public routes are `OPTIONS *`, `/graphql`, `/graphiql`, `POST /users`, `POST /users/login`, and `GET` on `/articles/**`, `/profiles/**` and `/tags`. `GET /articles/feed` requires authentication, as does every other route.
 - `JwtTokenFilter` reads `Authorization: Token <jwt>` (any scheme word is accepted, since the filter only takes the second whitespace-separated part). It validates the token with `DefaultJwtService` (HS512, `jwt.secret`, `jwt.sessionTime` seconds), loads the `User`, and sets it as the authentication principal.
 - An unauthenticated request to a protected REST route gets `401` with an empty body (`HttpStatusEntryPoint`).
-- `/graphql` itself is public, so each GraphQL resolver enforces authentication. Mutations that need a user throw `graphql.exception.AuthenticationException`, which is not mapped by `GraphQLCustomizeExceptionHandler` and therefore surfaces as an `INTERNAL` GraphQL error. `updateUser` returns `null` for anonymous callers. `me` returns `null` when the token does not authenticate, but requires the `Authorization` header to be present. The `feed` query does not check for a user and fails with a `NullPointerException` when called anonymously.
+- `/graphql` itself is public, so each GraphQL resolver enforces authentication. Mutations that need a user throw `graphql.exception.AuthenticationException`, which is not mapped by `GraphQLCustomizeExceptionHandler` and therefore surfaces as an `INTERNAL` GraphQL error. `updateUser` returns `null` for anonymous callers. `me` returns `null` when the token does not authenticate, but requires the `Authorization` header to be present. The `feed` query does not check for a user: an anonymous call that passes `first` or `last` fails with a `NullPointerException` (the pagination-argument check runs first).
 - Passwords are hashed with `BCryptPasswordEncoder` at registration. `UserService.updateUser` does not hash a changed password, so it is stored as plain text and later logins with it fail.
 
 ## GraphQL code generation
