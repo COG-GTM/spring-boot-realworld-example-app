@@ -9,7 +9,7 @@ The backend serves the [RealWorld API](https://realworld-docs.netlify.app/specif
 
 ## Conventions
 
-- **Authentication.** Send `Authorization: Token <jwt>`. Tokens come from register, login, `GET /user`, or the GraphQL `User.token` field. They expire after `jwt.sessionTime` seconds (default 86400).
+- **Authentication.** Send `Authorization: Token <jwt>`. Register and login issue a new token. `GET /user` and the GraphQL `me` query return the token that was sent with the request, so they do not refresh it. Tokens expire after `jwt.sessionTime` seconds (default 86400).
 - **Body wrapping.** JSON request bodies are wrapped in a root key (`user`, `article`, `comment`), and responses use the same wrapping (`{"article": {...}}`, `{"articles": [...], "articlesCount": n}`).
 - **Timestamps.** Timestamps are ISO-8601 strings in UTC, for example `2026-10-05T13:04:14.888Z`.
 - **Auth column.** In the tables below, *optional* means the endpoint is public, but an authenticated caller gets viewer-specific fields (`favorited`, `following`) filled in.
@@ -46,7 +46,7 @@ Known issue: `PUT /user` (and the GraphQL `updateUser` mutation) stores a new `p
 | `GET` | `/articles` | optional | Query params: `tag`, `author`, `favorited` (username), `offset` (default 0), `limit` (default 20, max 100). Newest first. | `200` `{"articles": [...], "articlesCount": n}` |
 | `GET` | `/articles/feed` | required | Articles by users the caller follows. `offset`, `limit` as above. The query has no `ORDER BY`, so order is not guaranteed. `offset`/`limit` apply to article-tag joined rows rather than articles, so with multi-tag articles a page can hold fewer articles and partial `tagList`s. | `200` same shape |
 | `POST` | `/articles` | required | `{"article": {"title", "description", "body", "tagList"}}`. The title must produce a unique slug. Send `tagList` (use `[]` for no tags): omitting it currently causes a `500`. | `200` `{"article": {...}}` |
-| `GET` | `/articles/{slug}` | optional | | `200` `{"article": {...}}` |
+| `GET` | `/articles/{slug}` | optional | The slug `feed` is reserved: `GET /articles/feed` goes to the feed endpoint, so an article with that slug can't be fetched here. | `200` `{"article": {...}}` |
 | `PUT` | `/articles/{slug}` | required, author only | `{"article": {"title"?, "description"?, "body"?}}`. A new title regenerates the slug. Tags cannot be updated. | `200` `{"article": {...}}` |
 | `DELETE` | `/articles/{slug}` | required, author only | | `204` |
 | `POST` | `/articles/{slug}/favorite` | required | | `200` `{"article": {...}}` |
@@ -138,7 +138,7 @@ Nested connections are also available: `Article.comments`, `Profile.articles`, `
 | `updateArticle(slug, changes: UpdateArticleInput!)` | required, author only | `ArticlePayload` |
 | `favoriteArticle(slug)` / `unfavoriteArticle(slug)` | required | `ArticlePayload` |
 | `deleteArticle(slug)` | required, author only | `DeletionStatus` |
-| `addComment(slug, body)` | required | `CommentPayload` |
+| `addComment(slug, body)` | required | `CommentPayload`. Unlike REST, a blank `body` is not rejected and the comment is saved. |
 | `deleteComment(slug, id)` | required, comment or article author | `DeletionStatus` |
 
 ### Pagination
