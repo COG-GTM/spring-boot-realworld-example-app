@@ -24,6 +24,13 @@ repositories {
     mavenCentral()
 }
 
+ext['spring-framework.version'] = '5.3.39'
+ext['spring-security.version'] = '5.7.14'
+ext['tomcat.version'] = '9.0.124'
+ext['logback.version'] = '1.2.13'
+ext['snakeyaml.version'] = '1.33'
+ext['jackson-bom.version'] = '2.15.4'
+
 configurations {
     compileOnly {
         extendsFrom annotationProcessor
@@ -54,6 +61,10 @@ dependencies {
     testImplementation 'org.springframework.security:spring-security-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter-test:2.3.2'
+
+    constraints {
+        implementation 'com.google.protobuf:protobuf-java:3.25.9'
+    }
 }
 
 tasks.named('test') {
