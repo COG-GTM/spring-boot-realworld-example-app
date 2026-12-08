@@ -1,8 +1,10 @@
 package io.spring.infrastructure.service;
 
+import io.jsonwebtoken.Jwts;
 import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
 import java.util.Optional;
+import javax.crypto.spec.SecretKeySpec;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,6 +28,20 @@ public class DefaultJwtServiceTest {
     Optional<String> optional = jwtService.getSubFromToken(token);
     Assertions.assertTrue(optional.isPresent());
     Assertions.assertEquals(optional.get(), user.getId());
+  }
+
+  @Test
+  public void should_reject_a_signed_token_with_compressed_claims() {
+    String secret = "test-key".repeat(8);
+    JwtService service = new DefaultJwtService(secret, 3600);
+    String token =
+        Jwts.builder()
+            .subject("test-user")
+            .compressWith(Jwts.ZIP.DEF)
+            .signWith(new SecretKeySpec(secret.getBytes(), "HmacSHA512"))
+            .compact();
+
+    Assertions.assertTrue(service.getSubFromToken(token).isEmpty());
   }
 
   @Test
