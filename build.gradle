@@ -14,7 +14,13 @@ java {
 }
 
 // DGS 7.x is built against graphql-java 20; Boot 3.2 manages 21.x
-ext['graphql-java.version'] = '20.6'
+ext['graphql-java.version'] = '20.9'
+
+// Patch-level security fixes over Boot 3.2.12's managed versions
+ext['tomcat.version'] = '10.1.63'
+ext['spring-framework.version'] = '6.1.21'
+ext['jackson-bom.version'] = '2.18.12'
+ext['json-smart.version'] = '2.5.2'
 
 spotless {
     java {
