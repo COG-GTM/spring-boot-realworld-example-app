@@ -10,8 +10,8 @@ version = '0.0.1-SNAPSHOT'
 sourceCompatibility = '17'
 targetCompatibility = '17'
 
-// Spring Boot 2.7 manages graphql-java 18.x; DGS 5.5.x requires 19.x
-ext['graphql-java.version'] = '19.5'
+// Spring Boot 2.7 manages graphql-java 18.x; DGS 5.5.x requires 19.x (19.11 fixes SNYK-JAVA-COMGRAPHQLJAVA-7573314)
+ext['graphql-java.version'] = '19.11'
 
 spotless {
     java {
