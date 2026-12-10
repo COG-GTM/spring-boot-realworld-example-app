@@ -13,10 +13,12 @@ import io.spring.api.exception.InvalidAuthenticationException;
 import io.spring.graphql.types.Error;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
+import jakarta.validation.Valid;
 import jakarta.validation.Validation;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import java.lang.reflect.Method;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -51,8 +53,15 @@ public class GraphQLCustomizeExceptionHandlerTest {
     @NotBlank String password = "123";
   }
 
-  private ConstraintViolationException invalidUserInput() {
-    Set<ConstraintViolation<UserInput>> violations = validator.validate(new UserInput());
+  static class UserApi {
+    public void createUser(@Valid UserInput input) {}
+  }
+
+  private ConstraintViolationException invalidUserInput() throws NoSuchMethodException {
+    UserApi api = new UserApi();
+    Method method = UserApi.class.getMethod("createUser", UserInput.class);
+    Set<ConstraintViolation<UserApi>> violations =
+        validator.forExecutables().validateParameters(api, method, new Object[] {new UserInput()});
     return new ConstraintViolationException(violations);
   }
 
@@ -104,7 +113,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
   }
 
   @Test
-  public void should_build_error_data_from_constraint_violations() {
+  public void should_build_error_data_from_constraint_violations() throws Exception {
     Error error = GraphQLCustomizeExceptionHandler.getErrorsAsData(invalidUserInput());
 
     Assertions.assertEquals("BAD_REQUEST", error.getMessage());
