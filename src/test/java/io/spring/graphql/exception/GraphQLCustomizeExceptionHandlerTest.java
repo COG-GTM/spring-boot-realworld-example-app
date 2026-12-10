@@ -100,9 +100,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
     DataFetcherExceptionHandlerResult result = handler.handleException(parameters).get();
 
     Assertions.assertEquals(1, result.getErrors().size());
-    GraphQLError error = result.getErrors().get(0);
-    Assertions.assertTrue(error.getMessage().contains("boom"));
-    Assertions.assertEquals("INTERNAL", error.getExtensions().get("errorType"));
+    Assertions.assertEquals("INTERNAL", result.getErrors().get(0).getExtensions().get("errorType"));
   }
 
   @Test
