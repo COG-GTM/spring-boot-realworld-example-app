@@ -12,6 +12,8 @@ targetCompatibility = '17'
 
 // Spring Boot 2.7 manages graphql-java 18.x; DGS 5.5.x requires 19.x (19.11 fixes SNYK-JAVA-COMGRAPHQLJAVA-7573314)
 ext['graphql-java.version'] = '19.11'
+// Spring Boot 2.7.18 ships Tomcat 9.0.83; newer 9.0.x patches fix several CVEs
+ext['tomcat.version'] = '9.0.125'
 
 spotless {
     java {
