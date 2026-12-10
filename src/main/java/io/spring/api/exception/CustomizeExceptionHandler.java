@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -57,6 +58,13 @@ public class CustomizeExceptionHandler extends ResponseEntityExceptionHandler {
                 put("message", e.getMessage());
               }
             });
+  }
+
+  // Keep Spring 5's empty bodies for standard MVC errors instead of Spring 6 problem details
+  @Override
+  protected ResponseEntity<Object> createResponseEntity(
+      Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+    return new ResponseEntity<>(body instanceof ProblemDetail ? null : body, headers, statusCode);
   }
 
   @Override
