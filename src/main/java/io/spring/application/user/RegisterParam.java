@@ -22,5 +22,6 @@ public class RegisterParam {
   private String username;
 
   @NotBlank(message = "can't be empty")
+  @MaxUtf8Bytes(value = 72, message = "must be at most 72 bytes")
   private String password;
 }
