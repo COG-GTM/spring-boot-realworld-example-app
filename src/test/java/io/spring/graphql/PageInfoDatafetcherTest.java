@@ -166,6 +166,34 @@ public class PageInfoDatafetcherTest {
   }
 
   @Test
+  public void should_build_comment_page_info_for_backward_page() {
+    ArticleData article = articleDataFixture("1", user);
+    DateTime now = new DateTime();
+    CommentData comment =
+        new CommentData(
+            "comment-1",
+            "nice post",
+            article.getId(),
+            now,
+            now,
+            new ProfileData(user.getId(), user.getUsername(), "", "", false));
+    when(articleQueryService.findBySlug(eq("title-1"), any())).thenReturn(Optional.of(article));
+    when(commentQueryService.findByArticleIdWithCursor(eq(article.getId()), any(), any()))
+        .thenReturn(new CursorPager<>(asList(comment), Direction.PREV, true));
+
+    DocumentContext context =
+        dgsQueryExecutor.executeAndGetDocumentContext(
+            "{ article(slug: \"title-1\") { comments(last: 1, before: \""
+                + new DateTime().getMillis()
+                + "\") { "
+                + PAGE_INFO
+                + " } } }");
+
+    Assertions.assertFalse(context.<Boolean>read("data.article.comments.pageInfo.hasNextPage"));
+    Assertions.assertTrue(context.<Boolean>read("data.article.comments.pageInfo.hasPreviousPage"));
+  }
+
+  @Test
   public void should_return_null_cursors_for_empty_comment_page() {
     ArticleData article = articleDataFixture("1", user);
     when(articleQueryService.findBySlug(eq("title-1"), any())).thenReturn(Optional.of(article));
