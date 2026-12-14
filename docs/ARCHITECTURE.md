@@ -57,7 +57,7 @@ Repositories use an upsert-style `save`: e.g. `MyBatisArticleRepository.save` in
 - `JwtTokenFilter` runs before `UsernamePasswordAuthenticationFilter`. It takes the second space-separated token of the `Authorization` header, asks `JwtService` for the subject (user ID), loads the `User` and puts it into the `SecurityContext`.
 - REST controllers receive the user with `@AuthenticationPrincipal User`. GraphQL code reads it with `SecurityUtil.getCurrentUser()`.
 - `DefaultJwtService` signs tokens with HS512 using `jwt.secret`, puts the user ID in `sub`, and sets expiry to now + `jwt.sessionTime` seconds.
-- Passwords are hashed with the `BCryptPasswordEncoder` bean defined in `WebSecurityConfig`.
+- Registration hashes passwords with the `BCryptPasswordEncoder` bean defined in `WebSecurityConfig`, and login checks them with it. Password updates are **not** hashed (`UserService.updateUser` → `User.update` stores the raw value), so login fails afterwards (see Known issues).
 
 ## GraphQL with DGS
 
