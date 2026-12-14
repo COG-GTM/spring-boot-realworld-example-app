@@ -94,6 +94,7 @@ public class GraphQLDatafetcherTest {
   public void should_map_articles_page_info_for_forward_pagination() {
     DateTime first = new DateTime(2026, 1, 2, 0, 0);
     DateTime second = new DateTime(2026, 1, 1, 0, 0);
+    DateTime after = new DateTime(2026, 1, 3, 0, 0);
     when(articleQueryService.findRecentArticlesWithCursor(
             eq("java"), eq("author"), isNull(), any(), isNull()))
         .thenReturn(
@@ -102,7 +103,9 @@ public class GraphQLDatafetcherTest {
 
     DocumentContext context =
         dgsQueryExecutor.executeAndGetDocumentContext(
-            "{ articles(first: 2, withTag: \"java\", authoredBy: \"author\") {"
+            "{ articles(first: 2, after: \""
+                + after.getMillis()
+                + "\", withTag: \"java\", authoredBy: \"author\") {"
                 + " edges { cursor node { slug title tagList } }"
                 + " pageInfo { startCursor endCursor hasNextPage hasPreviousPage } } }");
 
@@ -127,7 +130,7 @@ public class GraphQLDatafetcherTest {
             eq("java"), eq("author"), isNull(), captor.capture(), isNull());
     assertEquals(2, captor.getValue().getLimit());
     assertTrue(captor.getValue().isNext());
-    assertNull(captor.getValue().getCursor());
+    assertEquals(after.getMillis(), captor.getValue().getCursor().getMillis());
   }
 
   @Test
