@@ -42,6 +42,8 @@ The secret key is stored in `application.properties`.
 
 It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database.
 
+When switching databases, add the JDBC driver and, for MySQL/MariaDB, SQL Server or Firebird, the matching Flyway module as well (e.g. `org.flywaydb:flyway-mysql`); since Flyway 8.2 `flyway-core` no longer includes them.
+
 # Getting started
 
 You'll need Java 11 installed.
