@@ -184,7 +184,10 @@ public class GraphQLDatafetcherTest {
   public void should_fail_articles_query_without_first_or_last() {
     ExecutionResult result = dgsQueryExecutor.execute("{ articles { pageInfo { hasNextPage } } }");
 
-    assertFalse(result.getErrors().isEmpty());
+    assertEquals(1, result.getErrors().size());
+    assertTrue(
+        result.getErrors().get(0).getMessage().contains("IllegalArgumentException"),
+        result.getErrors().get(0).getMessage());
     assertNull(result.<Map<String, Object>>getData().get("articles"));
   }
 
