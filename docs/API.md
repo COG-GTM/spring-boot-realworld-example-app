@@ -60,6 +60,8 @@ Returns the `user` body. `token` echoes the token from the request header.
 { "user": { "email": "new@example.com", "username": "jake2", "password": "new", "bio": "I like to skateboard", "image": "https://..." } }
 ```
 
+All fields are optional; empty values are ignored. **Warning:** a new `password` is currently stored as-is, without BCrypt hashing (`User.update`), and login compares against a BCrypt hash, so after a password change the user can no longer log in with either the old or the new password. GraphQL `updateUser` has the same problem.
+
 All fields are optional. Empty or missing fields are left unchanged. A new `email`/`username` must not belong to another user.
 
 ### Profiles
@@ -137,8 +139,8 @@ Comment body:
 | Status | When | Body |
 | --- | --- | --- |
 | 401 | Protected endpoint without a valid token | empty |
-| 403 | Not the author (`NoAuthorizationException`) | empty |
-| 404 | Unknown article/profile/comment (`ResourceNotFoundException`) | empty |
+| 403 | Not the author (`NoAuthorizationException`) | Spring Boot default error JSON: `{ "timestamp", "status", "error", "path" }` |
+| 404 | Unknown article/profile/comment (`ResourceNotFoundException`) | Spring Boot default error JSON, as above |
 | 422 | Validation failure | `{ "errors": { "<field>": ["can't be empty", ...] } }` |
 | 422 | Wrong login credentials | `{ "message": "invalid email or password" }` |
 
@@ -164,7 +166,7 @@ Nested fields resolved by their own fetchers:
 - `Article.author`, `Comment.author`, `User.profile` → `ProfileDatafetcher`
 - `Article.comments(first, after, last, before)` → `CommentDatafetcher.articleComments`
 - `Profile.articles` (authored), `Profile.favorites` (favorited), `Profile.feed` (feed of articles by users that profile follows) → `ArticleDatafetcher`
-- `Comment.article`, `ArticlePayload.article` → `ArticleDatafetcher`
+- `Comment.article`, `ArticlePayload.article` → `ArticleDatafetcher`. Selecting `Comment.article` currently fails with an `INTERNAL` `ClassCastException`: `getCommentArticle` expects a `CommentData` in the local context but `CommentDatafetcher` passes a map.
 
 ### Mutations
 
@@ -194,6 +196,7 @@ Connection fields (`ArticlesConnection`, `CommentsConnection`) use Relay-style c
 - Pass `first` (optionally with `after`) to page forward, or `last` (optionally with `before`) to page backward. Omitting both fails with `IllegalArgumentException`.
 - Page size is capped at 1000 (`CursorPageParameter.MAX_LIMIT`).
 - A cursor is a timestamp in epoch milliseconds: `updatedAt` for articles, `createdAt` for comments.
+- Article queries filter and sort by `created_at`, but article cursors carry `updatedAt`. For an article edited after creation the cursor doesn't match its sort key, so forward pages can repeat articles and backward pages can skip them.
 - `pageInfo` has `startCursor`, `endCursor`, `hasNextPage`, `hasPreviousPage`.
 
 ### Errors
@@ -205,13 +208,17 @@ Connection fields (`ArticlesConnection`, `CommentsConnection`) use Relay-style c
 
 ### Example
 
+Run these as two separate requests. GraphQL doesn't allow two unnamed operations in one document.
+
 ```graphql
 mutation {
   login(email: "jake@example.com", password: "secret") {
     user { username token }
   }
 }
+```
 
+```graphql
 query {
   articles(first: 10, withTag: "dragons") {
     edges { cursor node { slug title favoritesCount author { username } } }

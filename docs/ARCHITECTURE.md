@@ -72,9 +72,9 @@ Repositories use an upsert-style `save`: e.g. `MyBatisArticleRepository.save` in
 | | REST | GraphQL |
 | --- | --- | --- |
 | Model | offset/limit (`Page`) | Relay cursor connections (`CursorPageParameter`, `CursorPager`) |
-| Default size | 20 | 20 |
+| Default size | 20 | none: `first` or `last` is required (resolvers throw otherwise) |
 | Max size | 100 | 1000 |
-| Cursor | – | `DateTimeCursor` (epoch millis of `updatedAt` for articles, `createdAt` for comments) |
+| Cursor | – | `DateTimeCursor` (epoch millis of `updatedAt` for articles, `createdAt` for comments). Article SQL compares the cursor against `created_at`, so edited articles can repeat or be skipped across pages |
 
 The query services fetch `limit + 1` rows to compute `hasNextPage`/`hasPreviousPage`, and reverse the results when paging backwards.
 
@@ -90,4 +90,7 @@ These are documented here because they affect how the code behaves today. They h
 - Changing an article's title to one whose slug already exists returns 500 (unique constraint) instead of a 422 validation error. `DuplicatedArticleConstraint` only applies to `NewArticleParam`.
 - Deleting an article leaves its comments, tag links and favorites in the database.
 - GraphQL `feed` throws `NullPointerException` for anonymous requests, and `me` throws when no `Authorization` header is sent; neither returns a proper authentication error.
+- Updating a user's password (REST `PUT /user` or GraphQL `updateUser`) stores the raw value without BCrypt hashing, so that user can no longer log in.
+- Article cursors use `updatedAt`, but article cursor queries filter and sort on `created_at`.
+- Selecting GraphQL `Comment.article` fails with a `ClassCastException` (the local context is a map, not `CommentData`).
 - GraphQL "not found" and "forbidden" cases (`ResourceNotFoundException`, `NoAuthorizationException`) surface as `INTERNAL` errors.
