@@ -196,27 +196,33 @@ public class GraphQLDatafetcherTest {
     DateTime time = new DateTime(2026, 1, 1, 0, 0);
     ArticleData articleData = article("a", time);
     when(articleQueryService.findBySlug(eq("a"), isNull())).thenReturn(Optional.of(articleData));
-    DateTime commentTime = new DateTime(2026, 1, 3, 0, 0);
-    CommentData comment =
-        new CommentData("c1", "nice", articleData.getId(), commentTime, commentTime, profileData);
+    DateTime newer = new DateTime(2026, 1, 3, 0, 0);
+    DateTime older = new DateTime(2026, 1, 2, 0, 0);
+    CommentData c1 = new CommentData("c1", "nice", articleData.getId(), newer, newer, profileData);
+    CommentData c2 = new CommentData("c2", "ok", articleData.getId(), older, older, profileData);
     when(commentQueryService.findByArticleIdWithCursor(eq(articleData.getId()), isNull(), any()))
-        .thenReturn(new CursorPager<>(Collections.singletonList(comment), Direction.NEXT, true));
+        .thenReturn(new CursorPager<>(Arrays.asList(c1, c2), Direction.NEXT, true));
 
     DocumentContext context =
         dgsQueryExecutor.executeAndGetDocumentContext(
-            "{ article(slug: \"a\") { slug comments(first: 1) {"
+            "{ article(slug: \"a\") { slug comments(first: 2) {"
                 + " edges { cursor node { id body } }"
                 + " pageInfo { startCursor endCursor hasNextPage hasPreviousPage } } } }");
 
-    String cursor = String.valueOf(commentTime.getMillis());
     assertNull(context.read("errors"));
     assertEquals("a", context.read("data.article.slug"));
-    assertEquals(1, context.<List<Object>>read("data.article.comments.edges").size());
-    assertEquals(cursor, context.read("data.article.comments.edges[0].cursor"));
+    assertEquals(2, context.<List<Object>>read("data.article.comments.edges").size());
+    assertEquals(
+        String.valueOf(newer.getMillis()), context.read("data.article.comments.edges[0].cursor"));
     assertEquals("c1", context.read("data.article.comments.edges[0].node.id"));
     assertEquals("nice", context.read("data.article.comments.edges[0].node.body"));
-    assertEquals(cursor, context.read("data.article.comments.pageInfo.startCursor"));
-    assertEquals(cursor, context.read("data.article.comments.pageInfo.endCursor"));
+    assertEquals("c2", context.read("data.article.comments.edges[1].node.id"));
+    assertEquals(
+        String.valueOf(newer.getMillis()),
+        context.read("data.article.comments.pageInfo.startCursor"));
+    assertEquals(
+        String.valueOf(older.getMillis()),
+        context.read("data.article.comments.pageInfo.endCursor"));
     assertEquals(true, context.read("data.article.comments.pageInfo.hasNextPage"));
     assertEquals(false, context.read("data.article.comments.pageInfo.hasPreviousPage"));
   }
