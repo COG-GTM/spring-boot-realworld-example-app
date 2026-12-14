@@ -76,7 +76,7 @@ Repositories use an upsert-style `save`: e.g. `MyBatisArticleRepository.save` in
 | Max size | 100 | 1000 |
 | Cursor | – | `DateTimeCursor` (epoch millis of `updatedAt` for articles, `createdAt` for comments). Article SQL compares the cursor against `created_at`, so edited articles can repeat or be skipped across pages |
 
-The query services fetch `limit + 1` rows to compute `hasNextPage`/`hasPreviousPage`, and reverse the results when paging backwards.
+Article queries fetch `limit + 1` rows to compute `hasNextPage`/`hasPreviousPage`, and results are reversed when paging backwards. The comment cursor query (`CommentReadService.findByArticleIdWithCursor`) has no SQL `LIMIT`, so comment pages can be larger than requested (see Known issues).
 
 ## Tests
 
@@ -92,5 +92,6 @@ These are documented here because they affect how the code behaves today. They h
 - GraphQL `feed` throws `NullPointerException` for anonymous requests, and `me` throws when no `Authorization` header is sent; neither returns a proper authentication error.
 - Updating a user's password (REST `PUT /user` or GraphQL `updateUser`) stores the raw value without BCrypt hashing, so that user can no longer log in.
 - Article cursors use `updatedAt`, but article cursor queries filter and sort on `created_at`.
+- GraphQL `Article.comments` pages ignore the requested size beyond one row: no SQL `LIMIT`, and the pager removes only one extra row, so it returns too many comments and skips one.
 - Selecting GraphQL `Comment.article` fails with a `ClassCastException` (the local context is a map, not `CommentData`).
 - GraphQL "not found" and "forbidden" cases (`ResourceNotFoundException`, `NoAuthorizationException`) surface as `INTERNAL` errors.

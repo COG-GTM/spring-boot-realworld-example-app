@@ -114,14 +114,14 @@ Article body:
 | POST | `/articles/{slug}/favorite` | required | Returns the article |
 | DELETE | `/articles/{slug}/favorite` | required | Returns the article |
 
-The slug is the lower-cased title with whitespace and `&`, `?`, `,`, `.`, `’`, `”` (and full-width characters) replaced by `-` (`Article.toSlug`).
+The slug is the lower-cased title with each run of whitespace, `&`, `|`, `?`, `,`, `.`, `’`, `”` and characters in U+FE30–U+FFA0 replaced by a single `-` (`Article.toSlug`). For example, `"Hello, World?"` becomes `hello-world-`.
 
 ### Comments
 
 Comment body:
 
 ```json
-{ "comment": { "id": "c9…", "body": "Nice!", "createdAt": "…", "updatedAt": "…", "author": { "username": "jake", "bio": "", "image": "…", "following": false } } }
+{ "comment": { "id": "c9…", "body": "Nice!", "createdAt": "…", "updatedAt": "…", "cursor": { "data": "…" }, "author": { "username": "jake", "bio": "", "image": "…", "following": false } } }
 ```
 
 | Method | Path | Auth | Notes |
@@ -195,6 +195,7 @@ Connection fields (`ArticlesConnection`, `CommentsConnection`) use Relay-style c
 
 - Pass `first` (optionally with `after`) to page forward, or `last` (optionally with `before`) to page backward. Omitting both fails with `IllegalArgumentException`.
 - Page size is capped at 1000 (`CursorPageParameter.MAX_LIMIT`).
+- `Article.comments` pages are not bounded by the requested size: the comment cursor query has no SQL `LIMIT` and `CommentQueryService` drops only one extra row. With 5 comments, `comments(first: 2)` currently returns 4 and skips one.
 - A cursor is a timestamp in epoch milliseconds: `updatedAt` for articles, `createdAt` for comments.
 - Article queries filter and sort by `created_at`, but article cursors carry `updatedAt`. For an article edited after creation the cursor doesn't match its sort key, so forward pages can repeat articles and backward pages can skip them.
 - `pageInfo` has `startCursor`, `endCursor`, `hasNextPage`, `hasPreviousPage`.
