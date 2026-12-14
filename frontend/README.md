@@ -1,79 +1,90 @@
 # RealWorld Frontend
 
-A modern React frontend application that consumes the Spring Boot RealWorld API.
+Optional React client for the Spring Boot RealWorld backend in this repository. It uses the **REST** API only (not GraphQL).
 
 ## Features
 
-- **User Authentication** - Registration, login, JWT token management
-- **Article Management** - Create, view, edit, delete articles with markdown support
-- **Article Feed** - Global feed displaying all articles with pagination
-- **User Profiles** - User information and article listings
-- **Comments System** - Add and view comments on articles
-- **Social Features** - Following users, favoriting articles
-- **Tag System** - Article categorization and filtering
-- **Responsive Design** - Modern UI built with Tailwind CSS
+- Register, log in, and keep the JWT in `localStorage`; edit your settings (`/settings`)
+- Global feed and "Your Feed" (followed authors) tabs, with tag filtering; the first 20 articles are shown, there is no pagination UI
+- Create, edit and delete your own articles; the body is shown as plain text (no Markdown rendering)
+- Favorite / unfavorite articles, follow / unfollow authors
+- Add, view and delete comments
+- Profile pages listing a user's articles
 
-## Technology Stack
+## Tech stack
 
-- **React 18** with TypeScript for type safety
-- **Vite** for fast development and building
-- **Tailwind CSS** for modern, responsive styling
-- **React Router** for navigation
-- **Axios** for API communication with JWT authentication
+- React 18 + TypeScript 5
+- Vite 5 (dev server on port 3000)
+- React Router 6
+- Axios
+- Tailwind CSS 3 (via PostCSS)
 
-## Getting Started
+## Getting started
 
 ### Prerequisites
 
-- Node.js 16+ and npm
-- Spring Boot backend running on http://localhost:8080
+- Node.js 18.18+ or 20+, and npm (the locked `@typescript-eslint` packages require `^18.18.0 || >=20.0.0`)
+- The backend running on http://localhost:8080 (see the [root README](../README.md))
 
-### Installation
+### Install and run
 
 ```bash
 cd frontend
 npm install
+npm run dev      # http://localhost:3000
 ```
 
-### Development
+### Configuration
 
-```bash
-npm run dev
-```
+The API base URL comes from `VITE_API_BASE_URL` and defaults to `http://localhost:8080`. To change it, copy `.env.example` to `.env` and edit the value.
 
-The application will be available at http://localhost:3000
+### Scripts
 
-### Build for Production
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server |
+| `npm run build` | Type-check with `tsc`, then build to `dist/` |
+| `npm run preview` | Serve the production build |
+| `npm run lint` | Run ESLint |
 
-```bash
-npm run build
-```
+Known issues: `npm run build` currently fails type-checking on unused `React` imports (TS6133) in a few files, and `npm run lint` fails because the project has no ESLint configuration file.
 
-## API Integration
+## Routes
 
-The frontend integrates with the Spring Boot RealWorld API running on localhost:8080:
+| Path | Page |
+| --- | --- |
+| `/` | Home (global feed / your feed, tags) |
+| `/login`, `/register` | Authentication |
+| `/article/:slug` | Article with comments |
+| `/profile/:username` | Profile and the user's articles |
+| `/editor`, `/editor/:slug` | New / edit article |
+| `/settings` | Current user settings, logout |
 
-- **Authentication**: POST /users/login, POST /users
-- **Articles**: GET/POST/PUT/DELETE /articles
-- **Profiles**: GET /profiles/{username}
-- **Comments**: GET/POST/DELETE /articles/{slug}/comments
-- **Tags**: GET /tags
+## API usage
 
-All API calls include proper JWT authentication headers in the format: `Authorization: Token {jwt}`
+All calls are in [`src/services/api.ts`](src/services/api.ts) and send `Authorization: Token <jwt>` when logged in:
 
-## Project Structure
+- **Users**: `POST /users/login`, `POST /users`, `GET /user`, `PUT /user`
+- **Articles**: `GET /articles`, `GET /articles/feed`, `POST /articles`, `GET/PUT/DELETE /articles/{slug}`, `POST/DELETE /articles/{slug}/favorite`
+- **Comments**: `GET/POST /articles/{slug}/comments`, `DELETE /articles/{slug}/comments/{id}`
+- **Profiles**: `GET /profiles/{username}`, `POST/DELETE /profiles/{username}/follow`
+- **Tags**: `GET /tags`
+
+See [`../docs/API.md`](../docs/API.md) for the endpoint reference.
+
+## Project structure
 
 ```
 frontend/
 ├── src/
-│   ├── components/     # Reusable UI components
-│   ├── pages/         # Page components (Home, Login, Register, etc.)
-│   ├── services/      # API integration layer
-│   ├── hooks/         # Authentication context and hooks
-│   ├── types/         # TypeScript interfaces
-│   └── App.tsx        # Main application component
-├── package.json       # Dependencies and scripts
-├── vite.config.ts     # Vite configuration
-├── tailwind.config.js # Tailwind CSS configuration
-└── tsconfig.json      # TypeScript configuration
+│   ├── components/     # ArticleCard, CommentForm, CommentList, Header, TagList
+│   ├── pages/          # Home, Login, Register, ArticleView, ArticleEditor, Profile, Settings
+│   ├── services/api.ts # Axios client and API functions
+│   ├── hooks/useAuth.ts# auth context
+│   ├── types/          # TypeScript interfaces
+│   └── App.tsx         # routes
+├── package.json
+├── vite.config.ts
+├── tailwind.config.js
+└── tsconfig.json
 ```

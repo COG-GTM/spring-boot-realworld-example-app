@@ -1,85 +1,215 @@
-# ![RealWorld Example App using Kotlin and Spring](example-logo.png)
+# ![RealWorld Example App using Java and Spring Boot](example-logo.png)
 
-[![Actions](https://github.com/gothinkster/spring-boot-realworld-example-app/workflows/Java%20CI/badge.svg)](https://github.com/gothinkster/spring-boot-realworld-example-app/actions)
+[![Java CI](https://github.com/ankehao-demo/spring-boot-realworld-example-app/actions/workflows/gradle.yml/badge.svg)](https://github.com/ankehao-demo/spring-boot-realworld-example-app/actions/workflows/gradle.yml)
 
-> ### Spring boot + MyBatis codebase containing real world examples (CRUD, auth, advanced patterns, etc) that adheres to the [RealWorld](https://github.com/gothinkster/realworld-example-apps) spec and API.
+> ### Spring Boot + MyBatis codebase containing real world examples (CRUD, auth, advanced patterns, etc.) that adheres to the [RealWorld](https://github.com/gothinkster/realworld) spec and API.
 
-This codebase was created to demonstrate a fully fledged full-stack application built with Spring boot + Mybatis including CRUD operations, authentication, routing, pagination, and more.
+This repository is a backend for "Conduit", the RealWorld social blogging app. It exposes the same domain over **two APIs at once**:
 
-For more information on how to this works with other frontends/backends, head over to the [RealWorld](https://github.com/gothinkster/realworld) repo.
+- a **REST API** that follows the RealWorld API spec, and
+- a **GraphQL API** built with Netflix [DGS](https://github.com/Netflix/dgs-framework).
 
-# *NEW* GraphQL Support  
+It also ships an optional **React + TypeScript frontend** in [`frontend/`](frontend/README.md) that talks to the REST API.
 
-Following some DDD principles. REST or GraphQL is just a kind of adapter. And the domain layer will be consistent all the time. So this repository implement GraphQL and REST at the same time.
+For how this works with other RealWorld frontends/backends, see the [RealWorld](https://github.com/gothinkster/realworld) project.
 
-The GraphQL schema is https://github.com/gothinkster/spring-boot-realworld-example-app/blob/master/src/main/resources/schema/schema.graphqls and the visualization looks like below.
+## Tech stack
 
-![](graphql-schema.png)
+Versions are taken from [`build.gradle`](build.gradle) and [`gradle-wrapper.properties`](gradle/wrapper/gradle-wrapper.properties).
 
-And this implementation is using [dgs-framework](https://github.com/Netflix/dgs-framework) which is a quite new java graphql server framework.
-# How it works
+| Area | Technology |
+| --- | --- |
+| Language / runtime | Java 11 (`sourceCompatibility = '11'`) |
+| Build | Gradle 7.4 (wrapper) |
+| Framework | Spring Boot 2.6.3 (Web, Validation, Security, HATEOAS starter) |
+| GraphQL | Netflix DGS 4.9.21 + DGS codegen plugin 5.0.6 |
+| Persistence | MyBatis Spring Boot Starter 2.2.2, SQLite (`sqlite-jdbc` 3.36.0.3) |
+| Migrations | Flyway (version managed by Spring Boot) |
+| Auth | Spring Security + JWT (`jjwt` 0.11.2, HS512) |
+| Dates | Joda-Time 2.10.13 |
+| Boilerplate | Lombok |
+| Tests | JUnit 5, Spring Boot Test, REST Assured 4.5.1 (MockMvc), MyBatis test starter |
+| Formatting | Spotless 6.2.1 with Google Java Format |
+| CI | GitHub Actions ([`.github/workflows/gradle.yml`](.github/workflows/gradle.yml)) runs `./gradlew clean test` on JDK 11 |
 
-The application uses Spring Boot (Web, Mybatis).
+## Getting started
 
-* Use the idea of Domain Driven Design to separate the business term and infrastructure term.
-* Use MyBatis to implement the [Data Mapper](https://martinfowler.com/eaaCatalog/dataMapper.html) pattern for persistence.
-* Use [CQRS](https://martinfowler.com/bliki/CQRS.html) pattern to separate the read model and write model.
+### Prerequisites
 
-And the code is organized as this:
+- **JDK 11.** The build targets Java 11. Use a JDK 11 to run Gradle: with JDK 17 the `spotlessJavaCheck` / `build` tasks fail because the bundled google-java-format version cannot access JDK internals.
+- No database server is needed. The app uses an SQLite file.
 
-1. `api` is the web layer implemented by Spring MVC
-2. `core` is the business model including entities and services
-3. `application` is the high-level services for querying the data transfer objects
-4. `infrastructure`  contains all the implementation classes as the technique details
+### Run the backend
 
-# Security
+```bash
+./gradlew bootRun
+```
 
-Integration with Spring Security and add other filter for jwt token process.
+The server starts on **http://localhost:8080**. Check that it works:
 
-The secret key is stored in `application.properties`.
+```bash
+curl http://localhost:8080/tags
+# {"tags":[]}
+```
 
-# Database
+On startup Flyway applies [`V1__create_tables.sql`](src/main/resources/db/migration/V1__create_tables.sql) to `dev.db` in the current working directory. Data persists across restarts. Delete `dev.db` (or run `./gradlew clean`, which deletes `./dev.db`) to start fresh.
 
-It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database.
+### Build and run a jar
 
-# Getting started
+```bash
+./gradlew bootJar
+JWT_SECRET=<your-own-long-random-key> java -jar build/libs/spring-boot-realworld-example-app-0.0.1-SNAPSHOT.jar
+```
 
-You'll need Java 11 installed.
+There is no `settings.gradle`, so the jar is named after the checkout directory (`build/libs/<directory-name>-0.0.1-SNAPSHOT.jar`). `./gradlew build` also produces a `-plain.jar` (no dependencies). Run the jar without the `-plain` suffix.
 
-    ./gradlew bootRun
+The server listens on all network interfaces on port 8080. Without `JWT_SECRET` it signs tokens with the committed development key, so anyone who knows that key and a user ID can forge a token for that user. Always set your own key outside a local machine, and add `--server.address=127.0.0.1` to keep it local.
 
-To test that it works, open a browser tab at http://localhost:8080/tags .  
-Alternatively, you can run
+### Run with Docker
 
-    curl http://localhost:8080/tags
+You need Docker installed. Spring Boot's buildpack support builds the image:
 
-# Try it out with [Docker](https://www.docker.com/)
+```bash
+./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
+docker run -p 8081:8080 spring-boot-realworld-example-app
+```
 
-You'll need Docker installed.
-	
-    ./gradlew bootBuildImage --imageName spring-boot-realworld-example-app
-    docker run -p 8081:8080 spring-boot-realworld-example-app
+The API is then available on http://localhost:8081. Pass `-e JWT_SECRET=...` to `docker run` to replace the development signing key. To point the frontend at it, start it with `VITE_API_BASE_URL=http://localhost:8081 npm run dev`.
 
-# Try it out with a RealWorld frontend
+### Run the frontend (optional)
 
-The entry point address of the backend API is at http://localhost:8080, **not** http://localhost:8080/api as some of the frontend documentation suggests.
+```bash
+cd frontend
+npm install
+npm run dev   # http://localhost:3000, calls the API at VITE_API_BASE_URL (default http://localhost:8080)
+```
 
-# Run test
+See [`frontend/README.md`](frontend/README.md) for details.
 
-The repository contains a lot of test cases to cover both api test and repository test.
+### Use another RealWorld frontend
 
-    ./gradlew test
+The API root is http://localhost:8080, **not** http://localhost:8080/api as some RealWorld frontend docs suggest. CORS allows any origin.
 
-# Code format
+## API overview
 
-Use spotless for code format.
+The full reference with request/response shapes is in [`docs/API.md`](docs/API.md).
 
-    ./gradlew spotlessJavaApply
+### REST
 
-# Help
+Authenticated requests send `Authorization: Token <jwt>`. The JWT is returned by register, login and `GET /user`.
 
-Please fork and PR to improve the project.
+| Method | Path | Auth | Description |
+| --- | --- | --- | --- |
+| POST | `/users` | – | Register |
+| POST | `/users/login` | – | Log in |
+| GET | `/user` | required | Current user |
+| PUT | `/user` | required | Update current user |
+| GET | `/profiles/{username}` | optional | Get profile |
+| POST | `/profiles/{username}/follow` | required | Follow user |
+| DELETE | `/profiles/{username}/follow` | required | Unfollow user |
+| GET | `/articles` | optional | List articles (`tag`, `author`, `favorited`, `offset`, `limit`) |
+| GET | `/articles/feed` | required | Articles by followed users (`offset`, `limit`) |
+| POST | `/articles` | required | Create article |
+| GET | `/articles/{slug}` | optional | Get article |
+| PUT | `/articles/{slug}` | required (author) | Update article |
+| DELETE | `/articles/{slug}` | required (author) | Delete article |
+| POST | `/articles/{slug}/favorite` | required | Favorite article |
+| DELETE | `/articles/{slug}/favorite` | required | Unfavorite article |
+| GET | `/articles/{slug}/comments` | optional | List comments |
+| POST | `/articles/{slug}/comments` | required | Add comment |
+| DELETE | `/articles/{slug}/comments/{id}` | required (comment or article author) | Delete comment |
+| GET | `/tags` | – | List tags |
 
-## Testing Note
+### GraphQL
 
-This implementation has been verified to work with the standard RealWorld API specification.
+- Endpoint: `POST http://localhost:8080/graphql`
+- In-browser IDE: http://localhost:8080/graphiql
+- Schema: [`src/main/resources/schema/schema.graphqls`](src/main/resources/schema/schema.graphqls)
+
+Queries: `article`, `articles`, `feed`, `me`, `profile`, `tags`.
+Mutations: `createUser`, `login`, `updateUser`, `followUser`, `unfollowUser`, `createArticle`, `updateArticle`, `favoriteArticle`, `unfavoriteArticle`, `deleteArticle`, `addComment`, `deleteComment`.
+
+List fields (`articles`, `feed`, `Article.comments`, `Profile.articles/favorites/feed`) use Relay-style cursor pagination: pass `first` (+ optional `after`) or `last` (+ optional `before`). One of `first`/`last` is required.
+
+```bash
+curl -s http://localhost:8080/graphql \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"{ tags articles(first: 5) { edges { node { slug title } } pageInfo { hasNextPage endCursor } } }"}'
+```
+
+The schema visualized:
+
+![GraphQL schema](graphql-schema.png)
+
+## How it works
+
+The code follows Domain-Driven Design ideas: REST and GraphQL are two adapters over the same domain and application layers. Persistence uses MyBatis ([Data Mapper](https://martinfowler.com/eaaCatalog/dataMapper.html)), and reads are separated from writes ([CQRS](https://martinfowler.com/bliki/CQRS.html)-style). See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for details.
+
+### Project structure
+
+```
+src/main/java/io/spring
+├── RealWorldApplication.java   # Spring Boot entry point
+├── JacksonCustomizations.java  # Joda DateTime -> ISO-8601 UTC JSON
+├── MyBatisConfig.java          # enables transaction management
+├── api/                        # REST controllers (Spring MVC)
+│   ├── exception/              # error types + @RestControllerAdvice (422/401/403/404)
+│   └── security/               # WebSecurityConfig, JwtTokenFilter, CORS
+├── graphql/                    # DGS data fetchers and mutations
+│   └── exception/              # GraphQL error mapping
+├── application/                # query services, cursor paging, DTOs (data/)
+│   ├── article/                # ArticleCommandService + params/validators
+│   └── user/                   # UserService + params/validators
+├── core/                       # domain entities, repository interfaces, domain services
+│   ├── article/  comment/  favorite/  user/
+│   └── service/                # AuthorizationService, JwtService interface
+└── infrastructure/
+    ├── mybatis/mapper/         # write-side MyBatis mappers
+    ├── mybatis/readservice/    # read-side MyBatis query interfaces
+    ├── repository/             # MyBatis implementations of core repositories
+    └── service/                # DefaultJwtService
+
+src/main/resources
+├── application.properties      # datasource, JWT, MyBatis settings
+├── application-test.properties # in-memory SQLite for tests
+├── db/migration/               # Flyway migrations
+├── mapper/                     # MyBatis XML mappers
+└── schema/schema.graphqls      # GraphQL schema (input to DGS codegen)
+
+frontend/                       # optional React + Vite + Tailwind client
+```
+
+GraphQL types and constants (`io.spring.graphql.types.*`, `io.spring.graphql.DgsConstants`) are generated from the schema into `build/generated` by the `generateJava` task, which runs automatically before `compileJava`.
+
+## Configuration
+
+Settings live in [`src/main/resources/application.properties`](src/main/resources/application.properties). Any of them can be overridden with Spring Boot's usual mechanisms (environment variables, `--key=value` arguments).
+
+| Property | Purpose |
+| --- | --- |
+| `spring.datasource.url` | `jdbc:sqlite:dev.db` (tests with the `test` profile use `jdbc:sqlite::memory:`) |
+| `jwt.secret` | HS512 signing key. The committed value is a development default: override it in any shared deployment, e.g. `JWT_SECRET=... ./gradlew bootRun`. |
+| `jwt.sessionTime` | Token lifetime in seconds (default `86400`, 24 h) |
+| `image.default` | Avatar URL given to newly registered users |
+| `mybatis.*` | Mapper locations, type handlers, underscore-to-camel-case mapping |
+
+## Tests
+
+```bash
+./gradlew test
+```
+
+The suite (68 tests) covers the REST controllers with MockMvc/REST Assured, the query services, the MyBatis repositories against in-memory SQLite, and the domain model. There are no automated GraphQL tests. Repository tests run with `@ActiveProfiles("test")` (in-memory SQLite), but `RealworldApplicationTests` uses the default profile, so `./gradlew test` creates or opens `dev.db` in the working directory.
+
+## Code format
+
+The build uses Spotless with Google Java Format.
+
+```bash
+./gradlew spotlessJavaApply   # format
+./gradlew spotlessJavaCheck   # verify (part of ./gradlew build)
+```
+
+## Help
+
+Please fork and open a PR to improve the project.
