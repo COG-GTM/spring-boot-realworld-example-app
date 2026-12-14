@@ -58,10 +58,12 @@ On startup Flyway applies [`V1__create_tables.sql`](src/main/resources/db/migrat
 
 ```bash
 ./gradlew bootJar
-java -jar build/libs/spring-boot-realworld-example-app-0.0.1-SNAPSHOT.jar
+JWT_SECRET=<your-own-long-random-key> java -jar build/libs/spring-boot-realworld-example-app-0.0.1-SNAPSHOT.jar
 ```
 
-`./gradlew build` also produces a `-plain.jar` (no dependencies). Run the jar without the `-plain` suffix.
+There is no `settings.gradle`, so the jar is named after the checkout directory (`build/libs/<directory-name>-0.0.1-SNAPSHOT.jar`). `./gradlew build` also produces a `-plain.jar` (no dependencies). Run the jar without the `-plain` suffix.
+
+The server listens on all network interfaces on port 8080. Without `JWT_SECRET` it signs tokens with the committed development key, so anyone who knows that key and a user ID can forge a token for that user. Always set your own key outside a local machine, and add `--server.address=127.0.0.1` to keep it local.
 
 ### Run with Docker
 
@@ -72,7 +74,7 @@ You need Docker installed. Spring Boot's buildpack support builds the image:
 docker run -p 8081:8080 spring-boot-realworld-example-app
 ```
 
-The API is then available on http://localhost:8081.
+The API is then available on http://localhost:8081. Pass `-e JWT_SECRET=...` to `docker run` to replace the development signing key. To point the frontend at it, start it with `VITE_API_BASE_URL=http://localhost:8081 npm run dev`.
 
 ### Run the frontend (optional)
 
