@@ -201,14 +201,17 @@ public class GraphQLDatafetcherTest {
     when(articleQueryService.findBySlug(eq("a"), isNull())).thenReturn(Optional.of(articleData));
     DateTime newer = new DateTime(2026, 1, 3, 0, 0);
     DateTime older = new DateTime(2026, 1, 2, 0, 0);
+    DateTime before = new DateTime(2026, 1, 4, 0, 0);
     CommentData c1 = new CommentData("c1", "nice", articleData.getId(), newer, newer, profileData);
     CommentData c2 = new CommentData("c2", "ok", articleData.getId(), older, older, profileData);
     when(commentQueryService.findByArticleIdWithCursor(eq(articleData.getId()), isNull(), any()))
-        .thenReturn(new CursorPager<>(Arrays.asList(c1, c2), Direction.NEXT, true));
+        .thenReturn(new CursorPager<>(Arrays.asList(c1, c2), Direction.PREV, true));
 
     DocumentContext context =
         dgsQueryExecutor.executeAndGetDocumentContext(
-            "{ article(slug: \"a\") { slug comments(first: 2) {"
+            "{ article(slug: \"a\") { slug comments(last: 2, before: \""
+                + before.getMillis()
+                + "\") {"
                 + " edges { cursor node { id body } }"
                 + " pageInfo { startCursor endCursor hasNextPage hasPreviousPage } } } }");
 
@@ -226,8 +229,8 @@ public class GraphQLDatafetcherTest {
     assertEquals(
         String.valueOf(older.getMillis()),
         context.read("data.article.comments.pageInfo.endCursor"));
-    assertEquals(true, context.read("data.article.comments.pageInfo.hasNextPage"));
-    assertEquals(false, context.read("data.article.comments.pageInfo.hasPreviousPage"));
+    assertEquals(false, context.read("data.article.comments.pageInfo.hasNextPage"));
+    assertEquals(true, context.read("data.article.comments.pageInfo.hasPreviousPage"));
   }
 
   @Test
