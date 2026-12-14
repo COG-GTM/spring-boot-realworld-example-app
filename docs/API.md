@@ -24,7 +24,7 @@ Access rules (`WebSecurityConfig`):
 
 ## REST API
 
-Request and response bodies are wrapped in a root key (`user`, `article`, `comment`, `profile`), as in the RealWorld spec. Requests use `spring.jackson.deserialization.UNWRAP_ROOT_VALUE=true`, so the wrapper is required.
+Single-resource request and response bodies are wrapped in a root key (`user`, `article`, `comment`, `profile`), as in the RealWorld spec. Requests use `spring.jackson.deserialization.UNWRAP_ROOT_VALUE=true`, so the wrapper is required. List responses use top-level collection keys instead: `{ "articles": [...], "articlesCount": n }`, `{ "comments": [...] }` and `{ "tags": [...] }`.
 
 Dates are ISO-8601 UTC strings, e.g. `2026-01-01T12:00:00.000Z`.
 
