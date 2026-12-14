@@ -185,7 +185,7 @@ Settings live in [`src/main/resources/application.properties`](src/main/resource
 
 | Property | Purpose |
 | --- | --- |
-| `spring.datasource.url` | `jdbc:sqlite:dev.db` (tests use `jdbc:sqlite::memory:`) |
+| `spring.datasource.url` | `jdbc:sqlite:dev.db` (tests with the `test` profile use `jdbc:sqlite::memory:`) |
 | `jwt.secret` | HS512 signing key. The committed value is a development default: override it in any shared deployment, e.g. `JWT_SECRET=... ./gradlew bootRun`. |
 | `jwt.sessionTime` | Token lifetime in seconds (default `86400`, 24 h) |
 | `image.default` | Avatar URL given to newly registered users |
@@ -197,7 +197,7 @@ Settings live in [`src/main/resources/application.properties`](src/main/resource
 ./gradlew test
 ```
 
-The suite (68 tests) covers the REST controllers with MockMvc/REST Assured, the query services, the MyBatis repositories against in-memory SQLite, and the domain model. There are no automated GraphQL tests.
+The suite (68 tests) covers the REST controllers with MockMvc/REST Assured, the query services, the MyBatis repositories against in-memory SQLite, and the domain model. There are no automated GraphQL tests. Repository tests run with `@ActiveProfiles("test")` (in-memory SQLite), but `RealworldApplicationTests` uses the default profile, so `./gradlew test` creates or opens `dev.db` in the working directory.
 
 ## Code format
 

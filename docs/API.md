@@ -106,7 +106,7 @@ Article body:
 | Method | Path | Auth | Notes |
 | --- | --- | --- | --- |
 | GET | `/articles` | optional | Query params `tag`, `author`, `favorited` (username), `offset` (default 0), `limit` (default 20, max 100). Newest first. Returns `{ "articles": [...], "articlesCount": n }` |
-| GET | `/articles/feed` | required | Articles by followed users. `offset`, `limit`. Same list shape |
+| GET | `/articles/feed` | required | Articles by followed users. `offset`, `limit`. Same list shape. `limit` counts article×tag rows, so tagged articles can make the page shorter than `limit` |
 | POST | `/articles` | required | Body `{ "article": { "title", "description", "body", "tagList" } }`. `title`, `description`, `body` required. Always send `tagList` (use `[]` for no tags): omitting it currently returns **500** (NPE in the `Article` constructor). The slug derived from `title` must be unused. Returns **200** with the article |
 | GET | `/articles/{slug}` | optional | **404** if not found |
 | PUT | `/articles/{slug}` | author only | Body `{ "article": { "title"?, "description"?, "body"? } }`. Changing `title` changes the slug; a title whose slug is already taken currently fails with **500** (SQLite unique constraint) instead of 422. Tags can't be changed. **403** for non-authors |
@@ -172,7 +172,7 @@ Nested fields resolved by their own fetchers:
 
 | Mutation | Arguments | Returns | Auth |
 | --- | --- | --- | --- |
-| `createUser` | `input: CreateUserInput { email!, username!, password! }` | `UserResult` = `UserPayload` \| `Error` | – |
+| `createUser` | `input: CreateUserInput { email!, username!, password! }` (nullable in the schema but required in practice: omitting it returns an `INTERNAL` NullPointerException) | `UserResult` = `UserPayload` \| `Error` | – |
 | `login` | `email!`, `password!` | `UserPayload` | – |
 | `updateUser` | `changes: UpdateUserInput! { email, username, password, image, bio }` | `UserPayload` | required (returns `null` when anonymous) |
 | `followUser` / `unfollowUser` | `username!` | `ProfilePayload` | required |
@@ -195,6 +195,7 @@ Connection fields (`ArticlesConnection`, `CommentsConnection`) use Relay-style c
 
 - Pass `first` (optionally with `after`) to page forward, or `last` (optionally with `before`) to page backward. Omitting both fails with `IllegalArgumentException`.
 - Page size is capped at 1000 (`CursorPageParameter.MAX_LIMIT`).
+- `feed` and `Profile.feed` apply the SQL `LIMIT` to article×tag rows, so tagged articles shorten the page and can make `hasNextPage` falsely `false`.
 - `Article.comments` pages are not bounded by the requested size: the comment cursor query has no SQL `LIMIT` and `CommentQueryService` drops only one extra row. With 5 comments, `comments(first: 2)` currently returns 4 and skips one.
 - A cursor is a timestamp in epoch milliseconds: `updatedAt` for articles, `createdAt` for comments.
 - Article queries filter and sort by `created_at`, but article cursors carry `updatedAt`. For an article edited after creation the cursor doesn't match its sort key, so forward pages can repeat articles and backward pages can skip them.

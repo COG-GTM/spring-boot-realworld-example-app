@@ -22,7 +22,7 @@ This document describes how the backend is put together. For endpoint details se
 
 - **`api`** and **`graphql`** are two adapters over the same application layer. They translate HTTP/GraphQL input into params, call application/core code, and shape the response. Both contain some logic of their own, such as authorization checks with `AuthorizationService` and building pagination parameters.
 - **`application`** holds the use cases:
-  - Write side: `ArticleCommandService` and `UserService`. Both are `@Validated`, so `NewArticleParam`, `UpdateArticleParam`, `RegisterParam` and `UpdateUserParam` are checked by Bean Validation, including custom constraints for duplicate slugs, emails and usernames (`application/article`, `application/user`).
+  - Write side: `ArticleCommandService` and `UserService`. Both are `@Validated`, so `NewArticleParam`, `UpdateArticleParam`, `RegisterParam` and `UpdateUserParam` are checked by Bean Validation, including custom constraints for duplicate slugs, emails and usernames (`application/article`, `application/user`). Exception: `UpdateUserCommand` does not cascade to `UpdateUserParam`, so its `@Email` check runs only on REST (`CurrentUserApi` validates the param itself); GraphQL `updateUser` accepts a malformed email.
   - Read side: `ArticleQueryService`, `CommentQueryService`, `ProfileQueryService`, `UserQueryService`, `TagsQueryService`. They return DTOs from `application/data` (`ArticleData`, `CommentData`, `ProfileData`, `UserData`, ...), not domain entities.
 - **`core`** contains the domain model and has no Spring MVC/DGS dependencies:
   - Entities: `Article` (with `Tag`), `Comment`, `ArticleFavorite`, `User`, `FollowRelation`.
@@ -45,7 +45,7 @@ Repositories use an upsert-style `save`: e.g. `MyBatisArticleRepository.save` in
 
 ## Persistence
 
-- SQLite via `org.xerial:sqlite-jdbc`. The app uses `jdbc:sqlite:dev.db` (a file in the working directory); tests use in-memory SQLite (`application-test.properties`).
+- SQLite via `org.xerial:sqlite-jdbc`. The app uses `jdbc:sqlite:dev.db` (a file in the working directory); tests annotated with `@ActiveProfiles("test")` use in-memory SQLite (`application-test.properties`). `RealworldApplicationTests` uses the default profile and therefore opens `dev.db`.
 - The schema is created by Flyway from `src/main/resources/db/migration/V1__create_tables.sql`: `users`, `articles`, `article_favorites`, `follows`, `tags`, `article_tags`, `comments`.
 - IDs are random UUID strings generated in the domain entities.
 - Uniqueness is enforced for `users.username`, `users.email`, `articles.slug` and the `article_favorites` (article, user) pair. There are no foreign keys, so deleting an article does not remove its comments, tag links or favorites.
@@ -92,6 +92,9 @@ These are documented here because they affect how the code behaves today. They h
 - GraphQL `feed` throws `NullPointerException` for anonymous requests, and `me` throws when no `Authorization` header is sent; neither returns a proper authentication error.
 - Updating a user's password (REST `PUT /user` or GraphQL `updateUser`) stores the raw value without BCrypt hashing, so that user can no longer log in.
 - Article cursors use `updatedAt`, but article cursor queries filter and sort on `created_at`.
+- Feed queries (`findArticlesOfAuthors` for REST `GET /articles/feed`, `findArticlesOfAuthorsWithCursor` for GraphQL `feed`/`Profile.feed`) apply `LIMIT` to rows joined with tags, so an article with several tags uses several rows. With two 3-tag articles, `limit=2` / `first: 2` returns 1 article and GraphQL reports `hasNextPage: false`.
+- GraphQL `updateUser` does not validate the email format (see Application layer).
+- GraphQL `createUser` throws `NullPointerException` (`INTERNAL`) when `input` is omitted; the schema declares it nullable.
 - GraphQL `Article.comments` pages ignore the requested size beyond one row: no SQL `LIMIT`, and the pager removes only one extra row, so it returns too many comments and skips one.
 - Selecting GraphQL `Comment.article` fails with a `ClassCastException` (the local context is a map, not `CommentData`).
 - GraphQL "not found" and "forbidden" cases (`ResourceNotFoundException`, `NoAuthorizationException`) surface as `INTERNAL` errors.
