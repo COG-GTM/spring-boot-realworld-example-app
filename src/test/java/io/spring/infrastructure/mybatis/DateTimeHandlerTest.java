@@ -61,6 +61,31 @@ public class DateTimeHandlerTest {
   }
 
   @Test
+  public void should_use_a_fresh_utc_calendar_for_each_read() throws Exception {
+    ResultSet rs = mock(ResultSet.class);
+    CallableStatement cs = mock(CallableStatement.class);
+
+    handler.getResult(rs, "created_at");
+    handler.getResult(rs, "created_at");
+    handler.getResult(rs, 1);
+    handler.getResult(rs, 1);
+    handler.getResult(cs, 1);
+    handler.getResult(cs, 1);
+
+    ArgumentCaptor<Calendar> byName = ArgumentCaptor.forClass(Calendar.class);
+    ArgumentCaptor<Calendar> byIndex = ArgumentCaptor.forClass(Calendar.class);
+    ArgumentCaptor<Calendar> callable = ArgumentCaptor.forClass(Calendar.class);
+    verify(rs, times(2)).getTimestamp(eq("created_at"), byName.capture());
+    verify(rs, times(2)).getTimestamp(eq(1), byIndex.capture());
+    verify(cs, times(2)).getTimestamp(eq(1), callable.capture());
+    for (ArgumentCaptor<Calendar> captor : List.of(byName, byIndex, callable)) {
+      List<Calendar> calendars = captor.getAllValues();
+      Assertions.assertNotSame(calendars.get(0), calendars.get(1));
+      calendars.forEach(c -> Assertions.assertEquals("UTC", c.getTimeZone().getID()));
+    }
+  }
+
+  @Test
   public void should_read_result_by_column_name() throws Exception {
     ResultSet rs = mock(ResultSet.class);
     long millis = 1_600_000_000_000L;
