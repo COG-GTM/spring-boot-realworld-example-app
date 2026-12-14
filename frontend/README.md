@@ -23,7 +23,7 @@ Optional React client for the Spring Boot RealWorld backend in this repository. 
 
 ### Prerequisites
 
-- Node.js 18+ and npm (Vite 5 requires Node 18 or newer)
+- Node.js 18.18+ or 20+, and npm (the locked `@typescript-eslint` packages require `^18.18.0 || >=20.0.0`)
 - The backend running on http://localhost:8080 (see the [root README](../README.md))
 
 ### Install and run
