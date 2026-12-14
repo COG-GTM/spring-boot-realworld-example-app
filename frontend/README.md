@@ -65,7 +65,7 @@ Known issues: `npm run build` currently fails type-checking on unused `React` im
 All calls are in [`src/services/api.ts`](src/services/api.ts) and send `Authorization: Token <jwt>` when logged in:
 
 - **Users**: `POST /users/login`, `POST /users`, `GET /user`, `PUT /user`
-- **Articles**: `GET /articles`, `GET /articles/feed`, `GET/POST/PUT/DELETE /articles[/{slug}]`, `POST/DELETE /articles/{slug}/favorite`
+- **Articles**: `GET /articles`, `GET /articles/feed`, `POST /articles`, `GET/PUT/DELETE /articles/{slug}`, `POST/DELETE /articles/{slug}/favorite`
 - **Comments**: `GET/POST /articles/{slug}/comments`, `DELETE /articles/{slug}/comments/{id}`
 - **Profiles**: `GET /profiles/{username}`, `POST/DELETE /profiles/{username}/follow`
 - **Tags**: `GET /tags`
