@@ -74,6 +74,16 @@ class ArticleUpdateValidationTest {
   }
 
   @Test
+  void restAcceptsUnusedTitleAndReturnsNewSlug() throws Exception {
+    String uniqueSuffix = UUID.randomUUID().toString();
+    String newTitle = "New title " + uniqueSuffix;
+    updateRest(Map.of("title", newTitle))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.article.title").value(newTitle))
+        .andExpect(jsonPath("$.article.slug").value("new-title-" + uniqueSuffix));
+  }
+
+  @Test
   void restAcceptsUpdateWithoutTitle() throws Exception {
     updateRest(Map.of("body", "Edited body"))
         .andExpect(status().isOk())
