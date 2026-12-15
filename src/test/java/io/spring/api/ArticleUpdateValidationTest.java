@@ -127,6 +127,43 @@ class ArticleUpdateValidationTest {
     assertThat(targetArticle.getTitle()).isEqualTo(originalTitle);
   }
 
+  @Test
+  void restAcceptsUnusedTitleAndRegeneratesSlug() throws Exception {
+    String newTitle = "Renamed " + UUID.randomUUID();
+    updateRest(Map.of("title", newTitle))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.article.title").value(newTitle))
+        .andExpect(jsonPath("$.article.slug").value(Article.toSlug(newTitle)));
+    assertThat(articleRepository.findBySlug(targetArticle.getSlug())).isEmpty();
+  }
+
+  @Test
+  void restAcceptsEmptyTitleWithoutChangingIt() throws Exception {
+    updateRest(Map.of("title", "", "body", "Edited body"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.article.title").value(targetArticle.getTitle()))
+        .andExpect(jsonPath("$.article.slug").value(targetArticle.getSlug()))
+        .andExpect(jsonPath("$.article.body").value("Edited body"));
+  }
+
+  @Test
+  void graphqlAcceptsUnusedTitleAndRegeneratesSlug() throws Exception {
+    String newTitle = "Renamed " + UUID.randomUUID();
+    updateGraphql(Map.of("title", newTitle))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.errors").doesNotExist())
+        .andExpect(jsonPath("$.data.updateArticle.article.slug").value(Article.toSlug(newTitle)));
+  }
+
+  @Test
+  void restDuplicateTitleLeavesStoredArticleUnchanged() throws Exception {
+    updateRest(Map.of("title", otherArticle.getTitle(), "body", "Edited body"))
+        .andExpect(status().isUnprocessableEntity());
+    Article stored = articleRepository.findById(targetArticle.getId()).get();
+    assertThat(stored.getTitle()).isEqualTo(targetArticle.getTitle());
+    assertThat(stored.getBody()).isEqualTo("Body");
+  }
+
   private ResultActions updateRest(Map<String, String> changes) throws Exception {
     return mvc.perform(
         put("/articles/{slug}", targetArticle.getSlug())
