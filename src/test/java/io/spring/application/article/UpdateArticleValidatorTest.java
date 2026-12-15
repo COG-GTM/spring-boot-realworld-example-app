@@ -30,7 +30,7 @@ public class UpdateArticleValidatorTest {
   @InjectMocks private UpdateArticleValidator validator;
 
   private final Article target =
-      new Article("Target title", "desc", "body", Arrays.asList(), "user-id");
+      new Article("Blog post", "desc", "body", Arrays.asList(), "user-id");
 
   @Test
   public void should_skip_lookup_when_title_is_null() {
@@ -56,7 +56,7 @@ public class UpdateArticleValidatorTest {
   public void should_accept_title_whose_slug_belongs_to_target_article() {
     when(articleRepository.findBySlug(target.getSlug())).thenReturn(Optional.of(target));
 
-    assertTrue(validator.isValid(command("TARGET TITLE"), context));
+    assertTrue(validator.isValid(command("BLOG POST"), context));
     verify(context, never()).disableDefaultConstraintViolation();
   }
 
