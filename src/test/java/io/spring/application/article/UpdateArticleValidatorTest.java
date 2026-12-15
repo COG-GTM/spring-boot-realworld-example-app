@@ -72,6 +72,11 @@ public class UpdateArticleValidatorTest {
     verify(context).buildConstraintViolationWithTemplate("article name exists");
     verify(context.buildConstraintViolationWithTemplate("article name exists"))
         .addPropertyNode("title");
+    verify(
+            context
+                .buildConstraintViolationWithTemplate("article name exists")
+                .addPropertyNode("title"))
+        .addConstraintViolation();
   }
 
   private UpdateArticleCommand command(String title) {
