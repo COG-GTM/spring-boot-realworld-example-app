@@ -152,6 +152,7 @@ class ArticleUpdateValidationTest {
     updateGraphql(Map.of("title", newTitle))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.errors").doesNotExist())
+        .andExpect(jsonPath("$.data.updateArticle.article.title").value(newTitle))
         .andExpect(jsonPath("$.data.updateArticle.article.slug").value(Article.toSlug(newTitle)));
   }
 
@@ -175,7 +176,7 @@ class ArticleUpdateValidationTest {
   private ResultActions updateGraphql(Map<String, String> changes) throws Exception {
     String query =
         "mutation Update($slug: String!, $changes: UpdateArticleInput!) { "
-            + "updateArticle(slug: $slug, changes: $changes) { article { slug body } } }";
+            + "updateArticle(slug: $slug, changes: $changes) { article { slug title body } } }";
     return mvc.perform(
         post("/graphql")
             .header("Authorization", authorization)
