@@ -4,6 +4,7 @@ import io.spring.api.exception.NoAuthorizationException;
 import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.ArticleQueryService;
 import io.spring.application.article.ArticleCommandService;
+import io.spring.application.article.UpdateArticleCommand;
 import io.spring.application.article.UpdateArticleParam;
 import io.spring.application.data.ArticleData;
 import io.spring.core.article.Article;
@@ -54,7 +55,8 @@ public class ArticleApi {
                 throw new NoAuthorizationException();
               }
               Article updatedArticle =
-                  articleCommandService.updateArticle(article, updateArticleParam);
+                  articleCommandService.updateArticle(
+                      new UpdateArticleCommand(article, updateArticleParam));
               return ResponseEntity.ok(
                   articleResponse(
                       articleQueryService.findBySlug(updatedArticle.getSlug(), user).get()));
