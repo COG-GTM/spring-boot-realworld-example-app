@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.restassured.path.json.JsonPath;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -98,6 +100,7 @@ public class ProfileGraphQLApiTest extends GraphQLApiTestBase {
     TestUser reader = register("reader");
     String own = createArticle(writer.token, "Own words " + writer.username);
     String liked = createArticle(reader.token, "Reader post " + reader.username);
+    String notLiked = createArticle(reader.token, "Reader other post " + reader.username);
     graphql(
         "mutation($s: String!) { favoriteArticle(slug: $s) { article { slug } } }",
         Map.of("s", liked),
@@ -116,13 +119,17 @@ public class ProfileGraphQLApiTest extends GraphQLApiTestBase {
     assertFalse(forward.getBoolean("data.profile.profile.articles.pageInfo.hasNextPage"));
     assertEquals(List.of(liked), forward.getList("data.profile.profile.favorites.edges.node.slug"));
     assertTrue(forward.getBoolean("data.profile.profile.favorites.edges[0].node.favorited"));
-    assertEquals(List.of(liked), forward.getList("data.profile.profile.feed.edges.node.slug"));
+    assertEquals(
+        Set.of(liked, notLiked),
+        new HashSet<>(forward.getList("data.profile.profile.feed.edges.node.slug")));
 
     JsonPath backward = graphql(connections, Map.of("u", writer.username, "last", 10), null);
     assertEquals(List.of(own), backward.getList("data.profile.profile.articles.edges.node.slug"));
     assertEquals(
         List.of(liked), backward.getList("data.profile.profile.favorites.edges.node.slug"));
-    assertEquals(List.of(liked), backward.getList("data.profile.profile.feed.edges.node.slug"));
+    assertEquals(
+        Set.of(liked, notLiked),
+        new HashSet<>(backward.getList("data.profile.profile.feed.edges.node.slug")));
   }
 
   @Test
