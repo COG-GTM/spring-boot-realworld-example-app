@@ -124,7 +124,8 @@ public class SecurityConfigIntegrationTest {
         .statusCode(200)
         .header("Access-Control-Allow-Origin", "*")
         .header("Access-Control-Allow-Methods", containsString("PUT"))
-        .header("Access-Control-Allow-Headers", containsString("Authorization"));
+        .header("Access-Control-Allow-Headers", containsString("Authorization"))
+        .header("Access-Control-Allow-Headers", containsString("Content-Type"));
   }
 
   @Test
