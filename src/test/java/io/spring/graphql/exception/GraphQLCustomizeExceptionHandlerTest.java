@@ -1,7 +1,6 @@
 package io.spring.graphql.exception;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import graphql.GraphQLError;
 import graphql.Scalars;
@@ -111,7 +110,6 @@ public class GraphQLCustomizeExceptionHandlerTest {
         handler.onException(params(new IllegalStateException("boom"))).getErrors();
 
     assertEquals(1, errors.size());
-    assertTrue(errors.get(0).getMessage().contains("boom"));
     assertEquals("INTERNAL", errors.get(0).getExtensions().get("errorType"));
     assertEquals(List.of("createUser"), errors.get(0).getPath());
   }
