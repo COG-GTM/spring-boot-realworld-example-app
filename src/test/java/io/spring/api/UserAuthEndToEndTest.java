@@ -139,6 +139,11 @@ public class UserAuthEndToEndTest {
         .delete("/articles/" + slug)
         .then()
         .statusCode(403);
+    given()
+        .get("/articles/" + slug)
+        .then()
+        .statusCode(200)
+        .body("article.body", equalTo("updated body"));
 
     // 7. the author deletes it
     given().header("Authorization", auth).delete("/articles/" + slug).then().statusCode(204);
