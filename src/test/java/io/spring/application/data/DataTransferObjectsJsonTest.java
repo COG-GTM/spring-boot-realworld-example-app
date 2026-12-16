@@ -17,8 +17,9 @@ import org.junit.jupiter.api.Test;
 // Covers the JSON shape of application/data DTOs against the RealWorld spec (Article, Comment,
 // Profile, User schemas) and their pagination cursors.
 public class DataTransferObjectsJsonTest {
-  private static final DateTime CREATED = new DateTime(2021, 3, 4, 5, 6, 7, DateTimeZone.UTC);
-  private static final DateTime UPDATED = new DateTime(2021, 3, 5, 5, 6, 7, DateTimeZone.UTC);
+  private static final DateTimeZone IST = DateTimeZone.forOffsetHoursMinutes(5, 30);
+  private static final DateTime CREATED = new DateTime(2021, 3, 4, 10, 36, 7, IST);
+  private static final DateTime UPDATED = new DateTime(2021, 3, 5, 10, 36, 7, IST);
 
   private ObjectMapper mapper;
   private ProfileData author;
