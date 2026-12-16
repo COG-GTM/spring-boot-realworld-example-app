@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 // Covers CommentMutation (addComment/deleteComment) and CommentDatafetcher (CommentPayload.comment,
 // Article.comments cursor paging) plus Comment.author resolution, per schema.graphqls.
 public class CommentGraphQLApiTest extends GraphQLApiTestBase {
-  // message of the first/last guard in ArticleDatafetcher (not an unboxing crash further down)
+  // message of the first/last guard in CommentDatafetcher (not an unboxing crash further down)
   private static final String PAGING_GUARD =
       "first \u548c last \u5fc5\u987b\u53ea\u5b58\u5728\u4e00\u4e2a";
 
