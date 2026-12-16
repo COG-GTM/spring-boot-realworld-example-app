@@ -202,7 +202,10 @@ public class ArticleGraphQLApiTest extends GraphQLApiTestBase {
             null);
 
     assertTrue(res.getString("errors[0].message").contains("AuthenticationException"));
-    JsonPath lookup = graphql("{ article(slug: \"" + slug + "\") { favoritesCount } }", null, null);
+    JsonPath lookup =
+        graphql(
+            "{ article(slug: \"" + slug + "\") { favorited favoritesCount } }", null, author.token);
+    assertFalse(lookup.getBoolean("data.article.favorited"));
     assertEquals(0, lookup.getInt("data.article.favoritesCount"));
   }
 
