@@ -102,7 +102,7 @@ public class SecurityConfigIntegrationTest {
   @Test
   public void malformed_forged_or_expired_tokens_get_401() {
     User registered = userRepository.findByUsername(username).get();
-    String forged = new DefaultJwtService(jwtSecret.replace('a', 'b'), 3600).toToken(registered);
+    String forged = new DefaultJwtService(jwtSecret + "-wrong-key", 3600).toToken(registered);
     String expired = new DefaultJwtService(jwtSecret, -60).toToken(registered);
     String unknownUser = jwtService.toToken(new User("fake@example.com", "fake", "x", "", ""));
 
