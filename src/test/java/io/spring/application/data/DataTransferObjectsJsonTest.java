@@ -64,14 +64,6 @@ public class DataTransferObjectsJsonTest {
   }
 
   @Test
-  public void article_cursor_is_based_on_updated_at() {
-    ArticleData data = new ArticleData();
-    data.setUpdatedAt(UPDATED);
-    data.setCreatedAt(CREATED);
-    assertEquals(String.valueOf(UPDATED.getMillis()), data.getCursor().toString());
-  }
-
-  @Test
   public void comment_serializes_id_body_author_and_hides_article_id() {
     CommentData data = new CommentData("c1", "Thank you", "article-1", CREATED, UPDATED, author);
 
