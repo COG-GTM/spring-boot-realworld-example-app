@@ -69,6 +69,7 @@ public class ArticleLifecycleE2ETest extends RealApiTestBase {
         .then()
         .statusCode(200)
         .body("articlesCount", equalTo(1))
+        .body("articles", hasSize(1))
         .body("articles[0].slug", equalTo(slug));
 
     Map<String, Object> update = new HashMap<>();
@@ -101,12 +102,15 @@ public class ArticleLifecycleE2ETest extends RealApiTestBase {
         .then()
         .statusCode(200)
         .body("articlesCount", equalTo(1))
+        .body("articles", hasSize(1))
         .body("articles[0].slug", equalTo(slug));
     given()
         .queryParam("author", writer)
         .get("/articles")
         .then()
+        .statusCode(200)
         .body("articlesCount", equalTo(2))
+        .body("articles", hasSize(2))
         .body("articles.slug", hasItems(slug, otherSlug));
 
     String commentId = comment(readerToken, slug, "Loved it");
