@@ -53,6 +53,7 @@ public class ArticleLifecycleE2ETest extends RealApiTestBase {
             .extract()
             .path("article.slug");
     String otherSlug = createArticle(writerToken, "E2E other " + id);
+    createArticle(readerToken, "E2E by reader " + id);
 
     given()
         .get("/articles/" + slug)
@@ -100,6 +101,7 @@ public class ArticleLifecycleE2ETest extends RealApiTestBase {
         .queryParam("author", writer)
         .get("/articles")
         .then()
+        .body("articlesCount", equalTo(2))
         .body("articles.slug", hasItems(slug, otherSlug));
 
     String commentId = comment(readerToken, slug, "Loved it");
