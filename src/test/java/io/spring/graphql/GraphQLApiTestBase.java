@@ -1,6 +1,7 @@
 package io.spring.graphql;
 
 import static io.restassured.RestAssured.given;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
@@ -78,8 +79,9 @@ abstract class GraphQLApiTestBase {
                 Map.of(
                     "email", username + "@example.com", "username", username, "password", "pass")),
             null);
-    return new TestUser(
-        username, username + "@example.com", res.getString("data.createUser.user.token"));
+    String token = res.getString("data.createUser.user.token");
+    assertNotNull(token, "fixture signup failed for " + username);
+    return new TestUser(username, username + "@example.com", token);
   }
 
   /** Creates an article through the createArticle mutation and returns its slug. */
