@@ -25,6 +25,7 @@ import javax.validation.Validation;
 import javax.validation.Validator;
 import javax.validation.constraints.Email;
 import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.Size;
 import org.junit.jupiter.api.Test;
 
 // Covers GraphQLCustomizeExceptionHandler: auth failures -> UNAUTHENTICATED, bean-validation
@@ -41,6 +42,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
     String email;
 
     @NotBlank(message = "can't be empty")
+    @Size(min = 3, message = "is too short")
     String username;
 
     SignupForm(String email, String username) {
@@ -100,7 +102,8 @@ public class GraphQLCustomizeExceptionHandlerTest {
     Map<String, Object> extensions = errors.get(0).getExtensions();
     // method parameter path "createUser.form.email" is reported as the bare field "email"
     assertEquals(List.of("should be an email"), extensions.get("email"));
-    assertEquals(List.of("can't be empty"), extensions.get("username"));
+    assertEquals(
+        Set.of("can't be empty", "is too short"), Set.copyOf((List<?>) extensions.get("username")));
     assertEquals(List.of("createUser"), errors.get(0).getPath());
   }
 
@@ -124,7 +127,7 @@ public class GraphQLCustomizeExceptionHandlerTest {
         error.getErrors().stream()
             .collect(Collectors.toMap(ErrorItem::getKey, ErrorItem::getValue));
     assertEquals(Set.of("email", "username"), byKey.keySet());
-    assertEquals(List.of("can't be empty"), byKey.get("username"));
+    assertEquals(Set.of("can't be empty", "is too short"), Set.copyOf(byKey.get("username")));
     assertEquals(List.of("can't be empty"), byKey.get("email"));
   }
 
