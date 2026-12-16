@@ -310,6 +310,7 @@ public class ArticleWriteApiIntegrationTest extends RealApiTestBase {
     given()
         .get("/articles/" + slug + "/comments")
         .then()
+        .statusCode(200)
         .body("comments.id", not(hasItem(byOther)))
         .body("comments.id", not(hasItem(own)));
   }
