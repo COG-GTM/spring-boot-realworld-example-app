@@ -21,7 +21,7 @@ public class ArticleLifecycleE2ETest extends RealApiTestBase {
 
   @Test
   public void writer_and_reader_go_through_the_full_article_lifecycle() {
-    String id = UUID.randomUUID().toString().substring(0, 8);
+    String id = UUID.randomUUID().toString().replace("-", "");
     String writer = "writer-" + id;
     register(writer);
     String readerToken = register("reader-" + id);

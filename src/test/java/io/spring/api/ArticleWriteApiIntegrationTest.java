@@ -26,7 +26,7 @@ public class ArticleWriteApiIntegrationTest extends RealApiTestBase {
 
   @BeforeEach
   public void users() {
-    String id = UUID.randomUUID().toString().substring(0, 8);
+    String id = UUID.randomUUID().toString().replace("-", "");
     author = "author-" + id;
     other = "reader-" + id;
     authorToken = register(author);
@@ -282,7 +282,7 @@ public class ArticleWriteApiIntegrationTest extends RealApiTestBase {
     String slug = createArticle(authorToken, "Moderated " + UUID.randomUUID());
     String byOther = comment(otherToken, slug, "from reader");
     String keep = comment(authorToken, slug, "keep me");
-    String stranger = register("stranger-" + UUID.randomUUID().toString().substring(0, 8));
+    String stranger = register("stranger-" + UUID.randomUUID().toString().replace("-", ""));
 
     given()
         .header("Authorization", "Token " + stranger)
