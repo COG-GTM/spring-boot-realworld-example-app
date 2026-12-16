@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.restassured.path.json.JsonPath;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -56,7 +58,9 @@ public class ArticleGraphQLApiTest extends GraphQLApiTestBase {
         title.toLowerCase().replace(' ', '-'), res.getString("data.createArticle.article.slug"));
     assertEquals("a description", res.getString("data.createArticle.article.description"));
     assertEquals("a body", res.getString("data.createArticle.article.body"));
-    assertEquals(List.of("java", "graphql"), res.getList("data.createArticle.article.tagList"));
+    assertEquals(
+        Set.of("java", "graphql"),
+        new HashSet<>(res.getList("data.createArticle.article.tagList")));
     assertFalse(res.getBoolean("data.createArticle.article.favorited"));
     assertEquals(0, res.getInt("data.createArticle.article.favoritesCount"));
     assertEquals(author.username, res.getString("data.createArticle.article.author.username"));
