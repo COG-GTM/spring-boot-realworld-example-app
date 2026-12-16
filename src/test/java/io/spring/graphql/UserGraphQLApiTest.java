@@ -1,11 +1,13 @@
 package io.spring.graphql;
 
+import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 import java.util.List;
 import java.util.Map;
@@ -142,8 +144,19 @@ public class UserGraphQLApiTest extends GraphQLApiTestBase {
   }
 
   @Test
-  public void me_is_null_for_anonymous_request() {
-    JsonPath res = graphql("{ me { username } }", null, null);
+  public void me_is_null_for_request_with_unauthenticated_authorization_header() {
+    JsonPath res =
+        given()
+            .baseUri("http://127.0.0.1")
+            .port(port)
+            .contentType(ContentType.JSON)
+            .header("Authorization", "")
+            .body(Map.of("query", "{ me { username } }"))
+            .post("/graphql")
+            .then()
+            .statusCode(200)
+            .extract()
+            .jsonPath();
 
     assertNull(res.get("errors"));
     assertNull(res.get("data.me"));

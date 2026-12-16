@@ -4,6 +4,10 @@ import static io.restassured.RestAssured.given;
 
 import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
+import io.restassured.specification.RequestSpecification;
+import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -13,35 +17,41 @@ import org.springframework.boot.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
-// Shared harness: full app context on a random port, real JWT filter and DGS /graphql endpoint,
-// backed by a throwaway SQLite file migrated by Flyway.
-@SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
+// Shared harness: full app context on a random loopback port, real JWT filter and DGS /graphql
+// endpoint, backed by a throwaway temp-file SQLite database migrated by Flyway.
+@SpringBootTest(
+    webEnvironment = WebEnvironment.RANDOM_PORT,
+    properties = "server.address=127.0.0.1")
 abstract class GraphQLApiTestBase {
 
-  private static final String DB_FILE = "build/graphql-api-test-" + UUID.randomUUID() + ".db";
+  private static final File DB_FILE;
+
+  static {
+    try {
+      DB_FILE = File.createTempFile("graphql-api-test-", ".db");
+    } catch (IOException e) {
+      throw new UncheckedIOException(e);
+    }
+    DB_FILE.deleteOnExit();
+  }
 
   @LocalServerPort protected int port;
 
   @DynamicPropertySource
   static void datasource(DynamicPropertyRegistry registry) {
-    registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + DB_FILE);
+    registry.add("spring.datasource.url", () -> "jdbc:sqlite:" + DB_FILE.getAbsolutePath());
   }
 
   protected JsonPath graphql(String query, Map<String, Object> variables, String token) {
     Map<String, Object> body = new HashMap<>();
     body.put("query", query);
     body.put("variables", variables == null ? new HashMap<>() : variables);
-    return given()
-        .port(port)
-        .contentType(ContentType.JSON)
-        .header("Authorization", token == null ? "" : "Token " + token)
-        .body(body)
-        .when()
-        .post("/graphql")
-        .then()
-        .statusCode(200)
-        .extract()
-        .jsonPath();
+    RequestSpecification request =
+        given().baseUri("http://127.0.0.1").port(port).contentType(ContentType.JSON).body(body);
+    if (token != null) {
+      request.header("Authorization", "Token " + token);
+    }
+    return request.when().post("/graphql").then().statusCode(200).extract().jsonPath();
   }
 
   static class TestUser {
