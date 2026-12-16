@@ -91,6 +91,11 @@ public class ArticleLifecycleE2ETest extends RealApiTestBase {
         .body("article.favorited", equalTo(true))
         .body("article.favoritesCount", equalTo(1));
     given()
+        .header("Authorization", "Token " + writerToken)
+        .post("/articles/" + otherSlug + "/favorite")
+        .then()
+        .statusCode(200);
+    given()
         .queryParam("favorited", "reader-" + id)
         .get("/articles")
         .then()
