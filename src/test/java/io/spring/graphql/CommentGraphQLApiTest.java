@@ -154,5 +154,9 @@ public class CommentGraphQLApiTest extends GraphQLApiTestBase {
             author.token);
 
     assertTrue(ok.getBoolean("data.deleteComment.success"));
+    assertEquals(
+        List.of(),
+        graphql(COMMENTS, Map.of("s", slug, "first", 5), null)
+            .getList("data.article.comments.edges"));
   }
 }
