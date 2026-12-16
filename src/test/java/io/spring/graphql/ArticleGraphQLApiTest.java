@@ -16,6 +16,9 @@ import org.junit.jupiter.api.Test;
 // Covers ArticleMutation (create/update/favorite/unfavorite/delete) and ArticleDatafetcher
 // (article, articles with filters + cursor paging, feed, tags) per schema/schema.graphqls.
 public class ArticleGraphQLApiTest extends GraphQLApiTestBase {
+  // message of the first/last guard in ArticleDatafetcher (not an unboxing crash further down)
+  private static final String PAGING_GUARD =
+      "first \u548c last \u5fc5\u987b\u53ea\u5b58\u5728\u4e00\u4e2a";
 
   private static final String ARTICLE_FIELDS =
       "slug title description body tagList favorited favoritesCount createdAt updatedAt"
@@ -291,7 +294,7 @@ public class ArticleGraphQLApiTest extends GraphQLApiTestBase {
     JsonPath res = graphql("{ articles { edges { cursor } } }", null, null);
 
     assertNull(res.get("data.articles"));
-    assertFalse(res.getList("errors").isEmpty());
+    assertTrue(res.getString("errors[0].message").contains(PAGING_GUARD));
   }
 
   @Test

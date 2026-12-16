@@ -16,6 +16,9 @@ import org.junit.jupiter.api.Test;
 // Covers ProfileDatafetcher (profile query), RelationMutation (followUser/unfollowUser) and the
 // Profile.articles/favorites/feed connections in ArticleDatafetcher, per schema.graphqls.
 public class ProfileGraphQLApiTest extends GraphQLApiTestBase {
+  // message of the first/last guard in ArticleDatafetcher (not an unboxing crash further down)
+  private static final String PAGING_GUARD =
+      "first \u548c last \u5fc5\u987b\u53ea\u5b58\u5728\u4e00\u4e2a";
 
   private static final String FOLLOW =
       "mutation($u: String!) { followUser(username: $u) { profile { username following } } }";
@@ -143,6 +146,8 @@ public class ProfileGraphQLApiTest extends GraphQLApiTestBase {
     JsonPath res = graphql(query, Map.of("u", writer.username), null);
 
     assertEquals(writer.username, res.getString("data.profile.profile.username"));
-    assertEquals(3, res.getList("errors").size());
+    List<String> messages = res.getList("errors.message");
+    assertEquals(3, messages.size());
+    messages.forEach(m -> assertTrue(m.contains(PAGING_GUARD)));
   }
 }
