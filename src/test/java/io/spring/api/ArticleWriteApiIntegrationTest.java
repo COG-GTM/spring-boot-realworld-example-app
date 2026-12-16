@@ -281,6 +281,7 @@ public class ArticleWriteApiIntegrationTest extends RealApiTestBase {
   public void comment_delete_permissions_follow_authorization_rules() {
     String slug = createArticle(authorToken, "Moderated " + UUID.randomUUID());
     String byOther = comment(otherToken, slug, "from reader");
+    String keep = comment(authorToken, slug, "keep me");
     String stranger = register("stranger-" + UUID.randomUUID().toString().substring(0, 8));
 
     given()
@@ -312,6 +313,7 @@ public class ArticleWriteApiIntegrationTest extends RealApiTestBase {
         .then()
         .statusCode(200)
         .body("comments.id", not(hasItem(byOther)))
-        .body("comments.id", not(hasItem(own)));
+        .body("comments.id", not(hasItem(own)))
+        .body("comments.id", hasItem(keep));
   }
 }
