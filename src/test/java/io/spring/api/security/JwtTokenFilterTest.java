@@ -25,7 +25,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 // Covers JwtTokenFilter: "Authorization: Token <jwt>" authenticates the token's user (README
-// "Security"; RealWorld spec auth header); anything else leaves the request anonymous.
+// "Security"); a missing, forged or expired token or an unknown user stays anonymous.
 public class JwtTokenFilterTest {
   private static final String SECRET =
       "test-secret-test-secret-test-secret-test-secret-test-secret-test-secret-1234";
