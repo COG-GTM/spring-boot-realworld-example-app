@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 
@@ -51,6 +52,7 @@ public class ArticleLifecycleE2ETest extends RealApiTestBase {
             .statusCode(anyOf(is(200), is(201)))
             .extract()
             .path("article.slug");
+    String otherSlug = createArticle(writerToken, "E2E other " + id);
 
     given()
         .get("/articles/" + slug)
@@ -91,7 +93,14 @@ public class ArticleLifecycleE2ETest extends RealApiTestBase {
         .queryParam("favorited", "reader-" + id)
         .get("/articles")
         .then()
-        .body("articles.slug", hasItem(slug));
+        .statusCode(200)
+        .body("articlesCount", equalTo(1))
+        .body("articles[0].slug", equalTo(slug));
+    given()
+        .queryParam("author", writer)
+        .get("/articles")
+        .then()
+        .body("articles.slug", hasItems(slug, otherSlug));
 
     String commentId = comment(readerToken, slug, "Loved it");
     given()
