@@ -3,6 +3,7 @@ package io.spring.api.security;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
 import io.restassured.RestAssured;
@@ -72,7 +73,8 @@ public class SecurityConfigIntegrationTest {
         .post("/graphql")
         .then()
         .statusCode(200)
-        .body("errors", nullValue());
+        .body("errors", nullValue())
+        .body("data.tags", notNullValue());
   }
 
   @Test
