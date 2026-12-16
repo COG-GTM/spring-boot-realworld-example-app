@@ -9,6 +9,7 @@ import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
 import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
+import io.spring.core.user.UserRepository;
 import io.spring.infrastructure.service.DefaultJwtService;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -27,6 +28,7 @@ import org.springframework.boot.web.server.LocalServerPort;
 public class SecurityConfigIntegrationTest {
   @LocalServerPort private int port;
   @Autowired private JwtService jwtService;
+  @Autowired private UserRepository userRepository;
 
   @Value("${jwt.secret}")
   private String jwtSecret;
@@ -99,10 +101,10 @@ public class SecurityConfigIntegrationTest {
 
   @Test
   public void malformed_forged_or_expired_tokens_get_401() {
-    User fake = new User("fake@example.com", "fake", "x", "", "");
-    String forged = new DefaultJwtService(jwtSecret.replace('a', 'b'), 3600).toToken(fake);
-    String expired = new DefaultJwtService(jwtSecret, -60).toToken(fake);
-    String unknownUser = jwtService.toToken(fake);
+    User registered = userRepository.findByUsername(username).get();
+    String forged = new DefaultJwtService(jwtSecret.replace('a', 'b'), 3600).toToken(registered);
+    String expired = new DefaultJwtService(jwtSecret, -60).toToken(registered);
+    String unknownUser = jwtService.toToken(new User("fake@example.com", "fake", "x", "", ""));
 
     given().header("Authorization", "Token").get("/user").then().statusCode(401);
     given().header("Authorization", "Token not-a-jwt").get("/user").then().statusCode(401);
