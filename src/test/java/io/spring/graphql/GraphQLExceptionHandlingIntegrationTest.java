@@ -1,6 +1,7 @@
 package io.spring.graphql;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
@@ -10,6 +11,7 @@ import com.netflix.graphql.dgs.DgsQueryExecutor;
 import graphql.ExecutionResult;
 import graphql.GraphQLError;
 import io.spring.core.user.UserRepository;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -44,6 +46,26 @@ public class GraphQLExceptionHandlingIntegrationTest {
     GraphQLError error = result.getErrors().get(0);
     assertEquals("invalid email or password", error.getMessage());
     assertEquals("UNAUTHENTICATED", error.getExtensions().get("errorType"));
+  }
+
+  @Test
+  public void should_return_field_errors_for_invalid_create_user() {
+    when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
+    when(userRepository.findByUsername(anyString())).thenReturn(Optional.empty());
+
+    ExecutionResult result =
+        dgsQueryExecutor.execute(
+            "mutation { createUser(input: {email: \"not-an-email\", username: \"\","
+                + " password: \"123\"}) { ... on Error { errors { key value } } } }");
+
+    assertTrue(result.getErrors().isEmpty(), () -> result.getErrors().toString());
+    DocumentContext data = JsonPath.parse((Object) result.getData());
+    assertEquals(
+        List.of("should be an email"),
+        data.read("$.createUser.errors[?(@.key == 'email')].value[0]", List.class));
+    assertEquals(
+        List.of("can't be empty"),
+        data.read("$.createUser.errors[?(@.key == 'username')].value[0]", List.class));
   }
 
   @Test
