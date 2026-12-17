@@ -23,6 +23,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(CurrentUserApi.class)
@@ -72,7 +73,7 @@ public class CurrentUserApiTest extends TestWithCurrentUser {
   @Test
   public void should_get_401_with_invalid_token() throws Exception {
     String invalidToken = "asdfasd";
-    when(jwtService.getSubFromToken(eq(invalidToken))).thenReturn(Optional.empty());
+    when(jwtDecoder.decode(eq(invalidToken))).thenThrow(new BadJwtException("invalid"));
     given()
         .contentType("application/json")
         .header("Authorization", "Token " + invalidToken)

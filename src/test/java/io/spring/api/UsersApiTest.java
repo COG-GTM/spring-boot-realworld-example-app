@@ -13,7 +13,7 @@ import io.spring.api.security.WebSecurityConfig;
 import io.spring.application.UserQueryService;
 import io.spring.application.data.UserData;
 import io.spring.application.user.UserService;
-import io.spring.core.service.JwtService;
+import io.spring.core.service.OidcTokenService;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import io.spring.infrastructure.mybatis.readservice.UserReadService;
@@ -28,6 +28,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(UsersApi.class)
@@ -42,7 +43,9 @@ public class UsersApiTest {
 
   @MockBean private UserRepository userRepository;
 
-  @MockBean private JwtService jwtService;
+  @MockBean private OidcTokenService oidcTokenService;
+
+  @MockBean private JwtDecoder jwtDecoder;
 
   @MockBean private UserReadService userReadService;
 
@@ -63,7 +66,7 @@ public class UsersApiTest {
     String email = "john@jacob.com";
     String username = "johnjacob";
 
-    when(jwtService.toToken(any())).thenReturn("123");
+    when(oidcTokenService.passwordGrant(eq(email), any())).thenReturn(Optional.of("123"));
     User user = new User(email, username, "123", "", defaultAvatar);
     UserData userData = new UserData(user.getId(), email, username, "", defaultAvatar);
     when(userReadService.findById(any())).thenReturn(userData);
@@ -201,7 +204,7 @@ public class UsersApiTest {
     when(userRepository.findByEmail(eq(email))).thenReturn(Optional.of(user));
     when(userReadService.findByUsername(eq(username))).thenReturn(userData);
     when(userReadService.findById(eq(user.getId()))).thenReturn(userData);
-    when(jwtService.toToken(any())).thenReturn("123");
+    when(oidcTokenService.passwordGrant(eq(email), any())).thenReturn(Optional.of("123"));
 
     Map<String, Object> param =
         new HashMap<String, Object>() {
