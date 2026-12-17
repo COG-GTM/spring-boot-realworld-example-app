@@ -267,4 +267,69 @@ public class UsersApiTest {
         .statusCode(422)
         .body("message", equalTo("invalid email or password"));
   }
+
+  @Test
+  public void should_reject_password_exceeding_72_utf8_bytes() throws Exception {
+    String email = "john@jacob.com";
+    String username = "johnjacob";
+    String tooLongAscii = "a".repeat(73);
+
+    Map<String, Object> param =
+        Map.of("user", Map.of("email", email, "username", username, "password", tooLongAscii));
+
+    given()
+        .contentType("application/json")
+        .body(param)
+        .when()
+        .post("/users")
+        .then()
+        .statusCode(422)
+        .body("errors.password[0]", equalTo("must be at most 72 bytes"));
+  }
+
+  @Test
+  public void should_reject_multibyte_password_exceeding_72_utf8_bytes() throws Exception {
+    String email = "john@jacob.com";
+    String username = "johnjacob";
+    // 'é' is 2 bytes in UTF-8, so 37 chars = 74 bytes (> 72)
+    String tooLongMultibyte = "é".repeat(37);
+
+    Map<String, Object> param =
+        Map.of("user", Map.of("email", email, "username", username, "password", tooLongMultibyte));
+
+    given()
+        .contentType("application/json")
+        .body(param)
+        .when()
+        .post("/users")
+        .then()
+        .statusCode(422)
+        .body("errors.password[0]", equalTo("must be at most 72 bytes"));
+  }
+
+  @Test
+  public void should_accept_password_at_exact_72_utf8_byte_boundary() throws Exception {
+    String email = "john@jacob.com";
+    String username = "johnjacob";
+    String exact72Bytes = "a".repeat(72);
+
+    when(jwtService.toToken(any())).thenReturn("123");
+    User user = new User(email, username, "encoded", "", defaultAvatar);
+    UserData userData = new UserData(user.getId(), email, username, "", defaultAvatar);
+    when(userReadService.findById(any())).thenReturn(userData);
+    when(userService.createUser(any())).thenReturn(user);
+    when(userRepository.findByUsername(eq(username))).thenReturn(Optional.empty());
+    when(userRepository.findByEmail(eq(email))).thenReturn(Optional.empty());
+
+    Map<String, Object> param =
+        Map.of("user", Map.of("email", email, "username", username, "password", exact72Bytes));
+
+    given()
+        .contentType("application/json")
+        .body(param)
+        .when()
+        .post("/users")
+        .then()
+        .statusCode(201);
+  }
 }
