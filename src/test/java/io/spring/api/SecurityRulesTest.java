@@ -87,6 +87,11 @@ public class SecurityRulesTest extends TestWithCurrentUser {
   }
 
   @Test
+  public void should_allow_anonymous_non_preflight_options() {
+    RestAssuredMockMvc.when().options("/articles").then().statusCode(200);
+  }
+
+  @Test
   public void should_reject_feed_with_authorization_header_missing_token() {
     given().header("Authorization", "Token").when().get("/articles/feed").then().statusCode(401);
 
