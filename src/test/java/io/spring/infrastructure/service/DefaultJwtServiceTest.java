@@ -68,8 +68,7 @@ public class DefaultJwtServiceTest {
   @Test
   public void should_get_null_with_jwt_signed_by_other_secret() {
     JwtService otherService =
-        new DefaultJwtService(
-            "456456456456456456456456456456456456456456456456456456456456", 3600);
+        new DefaultJwtService("456456456456456456456456456456456456456456456456456456456456", 3600);
     String token = otherService.toToken(user);
     Assertions.assertFalse(jwtService.getSubFromToken(token).isPresent());
   }
