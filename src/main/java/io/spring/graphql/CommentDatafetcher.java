@@ -84,12 +84,11 @@ public class CommentDatafetcher {
             .pageInfo(pageInfo)
             .edges(
                 comments.getData().stream()
-                    .map(
-                        a ->
-                            CommentEdge.newBuilder()
-                                .cursor(a.getCursor().toString())
-                                .node(buildCommentResult(a))
-                                .build())
+                    .map(a ->
+                        CommentEdge.newBuilder()
+                            .cursor(a.getCursor().toString())
+                            .node(buildCommentResult(a))
+                            .build())
                     .collect(Collectors.toList()))
             .build();
     return DataFetcherResult.<CommentsConnection>newResult()
