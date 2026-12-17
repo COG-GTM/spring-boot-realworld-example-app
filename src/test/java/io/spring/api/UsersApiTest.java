@@ -4,6 +4,7 @@ import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -267,6 +268,55 @@ public class UsersApiTest {
         .when()
         .post("/users/login")
         .prettyPeek()
+        .then()
+        .statusCode(422)
+        .body("message", equalTo("invalid email or password"));
+  }
+
+  @Test
+  public void should_not_create_user_when_provider_rejects_credentials() throws Exception {
+    String email = "john@jacob.com";
+    when(oidcTokenService.passwordGrant(eq(email), any())).thenReturn(Optional.empty());
+
+    Map<String, Object> param = prepareRegisterParameter(email, "johnjacob");
+
+    given()
+        .contentType("application/json")
+        .body(param)
+        .when()
+        .post("/users")
+        .then()
+        .statusCode(422)
+        .body("message", equalTo("invalid email or password"));
+
+    verify(userService, never()).createUser(any());
+  }
+
+  @Test
+  public void should_fail_login_when_user_is_not_registered_locally() throws Exception {
+    String email = "john@jacob.com";
+    when(oidcTokenService.passwordGrant(eq(email), any())).thenReturn(Optional.of("123"));
+    when(userRepository.findByEmail(eq(email))).thenReturn(Optional.empty());
+
+    Map<String, Object> param =
+        new HashMap<String, Object>() {
+          {
+            put(
+                "user",
+                new HashMap<String, Object>() {
+                  {
+                    put("email", email);
+                    put("password", "123");
+                  }
+                });
+          }
+        };
+
+    given()
+        .contentType("application/json")
+        .body(param)
+        .when()
+        .post("/users/login")
         .then()
         .statusCode(422)
         .body("message", equalTo("invalid email or password"));
