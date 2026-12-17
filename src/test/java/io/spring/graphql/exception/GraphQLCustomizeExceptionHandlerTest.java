@@ -20,6 +20,7 @@ import io.spring.graphql.types.Error;
 import io.spring.graphql.types.ErrorItem;
 import jakarta.validation.ConstraintViolationException;
 import jakarta.validation.Validation;
+import jakarta.validation.Valid;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -46,6 +47,10 @@ public class GraphQLCustomizeExceptionHandlerTest {
       this.email = email;
       this.username = username;
     }
+  }
+
+  static class SampleService {
+    public void create(@Valid SampleParam param) {}
   }
 
   @BeforeEach
@@ -97,6 +102,31 @@ public class GraphQLCustomizeExceptionHandlerTest {
     assertEquals(List.of("should be an email"), extensions.get("email"));
     assertEquals(List.of("can't be empty"), extensions.get("username"));
     assertEquals(List.of("login"), error.getPath());
+  }
+
+  @Test
+  public void should_strip_method_and_parameter_prefix_from_method_validation_paths()
+      throws Exception {
+    SampleService service = new SampleService();
+    ConstraintViolationException cve =
+        new ConstraintViolationException(
+            validator
+                .forExecutables()
+                .validateParameters(
+                    service,
+                    SampleService.class.getMethod("create", SampleParam.class),
+                    new Object[] {new SampleParam("not-an-email", "")}));
+
+    DataFetcherExceptionHandlerResult result = handler.handleException(params(cve)).get();
+
+    Map<String, Object> extensions = result.getErrors().get(0).getExtensions();
+    assertEquals(List.of("should be an email"), extensions.get("email"));
+    assertEquals(List.of("can't be empty"), extensions.get("username"));
+
+    Error error = GraphQLCustomizeExceptionHandler.getErrorsAsData(cve);
+    assertEquals(
+        List.of("email", "username"),
+        error.getErrors().stream().map(ErrorItem::getKey).sorted().collect(Collectors.toList()));
   }
 
   @Test
