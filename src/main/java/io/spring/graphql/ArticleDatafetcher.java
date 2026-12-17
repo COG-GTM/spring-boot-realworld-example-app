@@ -70,12 +70,11 @@ public class ArticleDatafetcher {
             .pageInfo(pageInfo)
             .edges(
                 articles.getData().stream()
-                    .map(
-                        a ->
-                            ArticleEdge.newBuilder()
-                                .cursor(a.getCursor().toString())
-                                .node(buildArticleResult(a))
-                                .build())
+                    .map(a ->
+                        ArticleEdge.newBuilder()
+                            .cursor(a.getCursor().toString())
+                            .node(buildArticleResult(a))
+                            .build())
                     .collect(Collectors.toList()))
             .build();
     return DataFetcherResult.<ArticlesConnection>newResult()
@@ -120,12 +119,11 @@ public class ArticleDatafetcher {
             .pageInfo(pageInfo)
             .edges(
                 articles.getData().stream()
-                    .map(
-                        a ->
-                            ArticleEdge.newBuilder()
-                                .cursor(a.getCursor().toString())
-                                .node(buildArticleResult(a))
-                                .build())
+                    .map(a ->
+                        ArticleEdge.newBuilder()
+                            .cursor(a.getCursor().toString())
+                            .node(buildArticleResult(a))
+                            .build())
                     .collect(Collectors.toList()))
             .build();
     return DataFetcherResult.<ArticlesConnection>newResult()
@@ -174,12 +172,11 @@ public class ArticleDatafetcher {
             .pageInfo(pageInfo)
             .edges(
                 articles.getData().stream()
-                    .map(
-                        a ->
-                            ArticleEdge.newBuilder()
-                                .cursor(a.getCursor().toString())
-                                .node(buildArticleResult(a))
-                                .build())
+                    .map(a ->
+                        ArticleEdge.newBuilder()
+                            .cursor(a.getCursor().toString())
+                            .node(buildArticleResult(a))
+                            .build())
                     .collect(Collectors.toList()))
             .build();
     return DataFetcherResult.<ArticlesConnection>newResult()
@@ -227,12 +224,11 @@ public class ArticleDatafetcher {
             .pageInfo(pageInfo)
             .edges(
                 articles.getData().stream()
-                    .map(
-                        a ->
-                            ArticleEdge.newBuilder()
-                                .cursor(a.getCursor().toString())
-                                .node(buildArticleResult(a))
-                                .build())
+                    .map(a ->
+                        ArticleEdge.newBuilder()
+                            .cursor(a.getCursor().toString())
+                            .node(buildArticleResult(a))
+                            .build())
                     .collect(Collectors.toList()))
             .build();
     return DataFetcherResult.<ArticlesConnection>newResult()
@@ -282,12 +278,11 @@ public class ArticleDatafetcher {
             .pageInfo(pageInfo)
             .edges(
                 articles.getData().stream()
-                    .map(
-                        a ->
-                            ArticleEdge.newBuilder()
-                                .cursor(a.getCursor().toString())
-                                .node(buildArticleResult(a))
-                                .build())
+                    .map(a ->
+                        ArticleEdge.newBuilder()
+                            .cursor(a.getCursor().toString())
+                            .node(buildArticleResult(a))
+                            .build())
                     .collect(Collectors.toList()))
             .build();
     return DataFetcherResult.<ArticlesConnection>newResult()
