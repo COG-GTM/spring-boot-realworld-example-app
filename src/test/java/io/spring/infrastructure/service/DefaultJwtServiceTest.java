@@ -58,7 +58,9 @@ public class DefaultJwtServiceTest {
     JwtService hs512Service =
         new DefaultJwtService(
             "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", 3600);
-    String header = hs512Service.toToken(user).split("\\.")[0];
+    String token = hs512Service.toToken(user);
+    Assertions.assertEquals(Optional.of(user.getId()), hs512Service.getSubFromToken(token));
+    String header = token.split("\\.")[0];
     String decoded = new String(Base64.getUrlDecoder().decode(header), StandardCharsets.UTF_8);
     Assertions.assertTrue(decoded.contains("\"HS512\""), decoded);
   }
