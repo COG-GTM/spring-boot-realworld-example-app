@@ -1,7 +1,6 @@
 package io.spring.graphql.exception;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.netflix.graphql.types.errors.ErrorType;
 import graphql.GraphQLContext;
@@ -136,8 +135,8 @@ public class GraphQLCustomizeExceptionHandlerTest {
 
     assertEquals(1, result.getErrors().size());
     GraphQLError error = result.getErrors().get(0);
-    assertTrue(error.getMessage().contains("boom"));
     assertEquals(ErrorType.INTERNAL.name(), error.getExtensions().get("errorType"));
+    assertEquals(List.of("login"), error.getPath());
   }
 
   @Test
