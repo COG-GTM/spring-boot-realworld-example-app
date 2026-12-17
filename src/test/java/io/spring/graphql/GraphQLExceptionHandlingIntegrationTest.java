@@ -4,22 +4,30 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
+import com.jayway.jsonpath.DocumentContext;
+import com.jayway.jsonpath.JsonPath;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import graphql.ExecutionResult;
 import graphql.GraphQLError;
 import io.spring.core.user.UserRepository;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.web.client.TestRestTemplate;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.test.context.ActiveProfiles;
 
 @ActiveProfiles("test")
-@SpringBootTest
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 public class GraphQLExceptionHandlingIntegrationTest {
 
   @Autowired private DgsQueryExecutor dgsQueryExecutor;
+
+  @Autowired private TestRestTemplate restTemplate;
 
   @MockBean private UserRepository userRepository;
 
@@ -36,5 +44,25 @@ public class GraphQLExceptionHandlingIntegrationTest {
     GraphQLError error = result.getErrors().get(0);
     assertEquals("invalid email or password", error.getMessage());
     assertEquals("UNAUTHENTICATED", error.getExtensions().get("errorType"));
+  }
+
+  @Test
+  public void should_allow_anonymous_http_login_mutation() {
+    when(userRepository.findByEmail(anyString())).thenReturn(Optional.empty());
+
+    ResponseEntity<String> response =
+        restTemplate.postForEntity(
+            "/graphql",
+            Map.of(
+                "query",
+                "mutation { login(email: \"nobody@example.com\", password: \"wrong\") {"
+                    + " user { email } } }"),
+            String.class);
+
+    assertEquals(HttpStatus.OK, response.getStatusCode());
+    DocumentContext body = JsonPath.parse(response.getBody());
+    assertEquals(1, body.read("$.errors.length()", Integer.class));
+    assertEquals("invalid email or password", body.read("$.errors[0].message"));
+    assertEquals("UNAUTHENTICATED", body.read("$.errors[0].extensions.errorType"));
   }
 }
