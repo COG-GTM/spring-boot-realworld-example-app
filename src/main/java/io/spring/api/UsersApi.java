@@ -9,7 +9,7 @@ import io.spring.application.data.UserData;
 import io.spring.application.data.UserWithToken;
 import io.spring.application.user.RegisterParam;
 import io.spring.application.user.UserService;
-import io.spring.core.service.JwtService;
+import io.spring.core.service.OidcTokenService;
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
 import java.util.HashMap;
@@ -22,7 +22,6 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -32,26 +31,28 @@ import org.springframework.web.bind.annotation.RestController;
 public class UsersApi {
   private UserRepository userRepository;
   private UserQueryService userQueryService;
-  private PasswordEncoder passwordEncoder;
-  private JwtService jwtService;
+  private OidcTokenService oidcTokenService;
   private UserService userService;
 
   @RequestMapping(path = "/users", method = POST)
   public ResponseEntity createUser(@Valid @RequestBody RegisterParam registerParam) {
+    String token =
+        oidcTokenService
+            .passwordGrant(registerParam.getEmail(), registerParam.getPassword())
+            .orElseThrow(InvalidAuthenticationException::new);
     User user = userService.createUser(registerParam);
     UserData userData = userQueryService.findById(user.getId()).get();
-    return ResponseEntity.status(201)
-        .body(userResponse(new UserWithToken(userData, jwtService.toToken(user))));
+    return ResponseEntity.status(201).body(userResponse(new UserWithToken(userData, token)));
   }
 
   @RequestMapping(path = "/users/login", method = POST)
   public ResponseEntity userLogin(@Valid @RequestBody LoginParam loginParam) {
+    Optional<String> token =
+        oidcTokenService.passwordGrant(loginParam.getEmail(), loginParam.getPassword());
     Optional<User> optional = userRepository.findByEmail(loginParam.getEmail());
-    if (optional.isPresent()
-        && passwordEncoder.matches(loginParam.getPassword(), optional.get().getPassword())) {
+    if (token.isPresent() && optional.isPresent()) {
       UserData userData = userQueryService.findById(optional.get().getId()).get();
-      return ResponseEntity.ok(
-          userResponse(new UserWithToken(userData, jwtService.toToken(optional.get()))));
+      return ResponseEntity.ok(userResponse(new UserWithToken(userData, token.get())));
     } else {
       throw new InvalidAuthenticationException();
     }

@@ -2,6 +2,9 @@ package io.spring.api.security;
 
 import static java.util.Arrays.asList;
 
+import io.spring.core.user.UserRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -12,8 +15,14 @@ import org.springframework.security.config.annotation.web.configuration.WebSecur
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.security.oauth2.jwt.JwtDecoders;
+import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.jwt.SupplierJwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenResolver;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
-import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -22,9 +31,36 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableWebSecurity
 public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
 
+  @Autowired private UserRepository userRepository;
+
   @Bean
-  public JwtTokenFilter jwtTokenFilter() {
-    return new JwtTokenFilter();
+  public JwtDecoder jwtDecoder(
+      @Value("${oidc.issuer}") String issuer, @Value("${oidc.client-id}") String clientId) {
+    return new SupplierJwtDecoder(
+        () -> {
+          NimbusJwtDecoder decoder = JwtDecoders.fromOidcIssuerLocation(issuer);
+          decoder.setJwtValidator(
+              new DelegatingOAuth2TokenValidator<>(
+                  JwtValidators.createDefaultWithIssuer(issuer),
+                  new OidcAudienceValidator(clientId)));
+          return decoder;
+        });
+  }
+
+  @Bean
+  public BearerTokenResolver bearerTokenResolver() {
+    return request -> {
+      String header = request.getHeader("Authorization");
+      if (header == null) {
+        return null;
+      }
+      for (String scheme : asList("Token ", "Bearer ")) {
+        if (header.regionMatches(true, 0, scheme, 0, scheme.length())) {
+          return header.substring(scheme.length()).trim();
+        }
+      }
+      return null;
+    };
   }
 
   @Bean
@@ -59,9 +95,12 @@ public class WebSecurityConfig extends WebSecurityConfigurerAdapter {
         .antMatchers(HttpMethod.GET, "/articles/**", "/profiles/**", "/tags")
         .permitAll()
         .anyRequest()
-        .authenticated();
-
-    http.addFilterBefore(jwtTokenFilter(), UsernamePasswordAuthenticationFilter.class);
+        .authenticated()
+        .and()
+        .oauth2ResourceServer()
+        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+        .jwt()
+        .jwtAuthenticationConverter(new OidcUserAuthenticationConverter(userRepository));
   }
 
   @Bean
