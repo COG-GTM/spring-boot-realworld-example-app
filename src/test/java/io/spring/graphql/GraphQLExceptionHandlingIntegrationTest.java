@@ -10,10 +10,14 @@ import com.jayway.jsonpath.JsonPath;
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import graphql.ExecutionResult;
 import graphql.GraphQLError;
+import io.spring.application.ArticleQueryService;
+import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +25,8 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.web.client.TestRestTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.ActiveProfiles;
 
 @ActiveProfiles("test")
@@ -32,6 +38,13 @@ public class GraphQLExceptionHandlingIntegrationTest {
   @Autowired private TestRestTemplate restTemplate;
 
   @MockBean private UserRepository userRepository;
+
+  @MockBean private ArticleQueryService articleQueryService;
+
+  @AfterEach
+  public void clearSecurityContext() {
+    SecurityContextHolder.clearContext();
+  }
 
   @Test
   public void should_return_unauthenticated_error_for_invalid_login() {
@@ -66,6 +79,25 @@ public class GraphQLExceptionHandlingIntegrationTest {
     assertEquals(
         List.of("can't be empty"),
         data.read("$.createUser.errors[?(@.key == 'username')].value[0]", List.class));
+  }
+
+  @Test
+  public void should_return_bad_request_field_errors_for_invalid_create_article() {
+    User user = new User("john@jacob.com", "johnjacob", "123", "", "");
+    SecurityContextHolder.getContext()
+        .setAuthentication(
+            new UsernamePasswordAuthenticationToken(user, null, Collections.emptyList()));
+
+    ExecutionResult result =
+        dgsQueryExecutor.execute(
+            "mutation { createArticle(input: {title: \"\", description: \"desc\", body: \"\"})"
+                + " { article { slug } } }");
+
+    assertEquals(1, result.getErrors().size());
+    Map<String, Object> extensions = result.getErrors().get(0).getExtensions();
+    assertEquals("BAD_REQUEST", extensions.get("errorType"));
+    assertEquals(List.of("can't be empty"), extensions.get("title"));
+    assertEquals(List.of("can't be empty"), extensions.get("body"));
   }
 
   @Test
