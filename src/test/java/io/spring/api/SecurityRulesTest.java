@@ -3,6 +3,9 @@ package io.spring.api;
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static org.hamcrest.core.IsEqual.equalTo;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.restassured.module.mockmvc.RestAssuredMockMvc;
@@ -82,6 +85,8 @@ public class SecurityRulesTest extends TestWithCurrentUser {
   @Test
   public void should_reject_feed_with_authorization_header_missing_token() {
     given().header("Authorization", "Token").when().get("/articles/feed").then().statusCode(401);
+
+    verify(jwtService, never()).getSubFromToken(anyString());
   }
 
   @Test
@@ -94,6 +99,9 @@ public class SecurityRulesTest extends TestWithCurrentUser {
         .get("/articles/feed")
         .then()
         .statusCode(401);
+
+    verify(jwtService).getSubFromToken(eq("unknown"));
+    verify(userRepository, never()).findById(anyString());
   }
 
   @Test
@@ -107,5 +115,7 @@ public class SecurityRulesTest extends TestWithCurrentUser {
         .get("/articles/feed")
         .then()
         .statusCode(401);
+
+    verify(userRepository).findById(eq("deleted-user-id"));
   }
 }
