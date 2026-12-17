@@ -25,15 +25,9 @@ public class ErrorResourceSerializer extends JsonSerializer<ErrorResource> {
     }
     for (Map.Entry<String, List<String>> pair : json.entrySet()) {
       gen.writeArrayFieldStart(pair.getKey());
-      pair.getValue()
-          .forEach(
-              content -> {
-                try {
-                  gen.writeString(content);
-                } catch (IOException e) {
-                  e.printStackTrace();
-                }
-              });
+      for (String content : pair.getValue()) {
+        gen.writeString(content);
+      }
       gen.writeEndArray();
     }
     gen.writeEndObject();
