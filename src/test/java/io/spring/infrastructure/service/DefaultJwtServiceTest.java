@@ -66,6 +66,18 @@ public class DefaultJwtServiceTest {
   }
 
   @Test
+  public void should_accept_hs512_token_issued_before_jjwt_upgrade() {
+    JwtService service =
+        new DefaultJwtService(
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdeflegacy-session-secret",
+            3600);
+    String legacyToken =
+        "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJsZWdhY3ktdXNlci1pZCIsImV4cCI6NDEwMjQ0NDgwMH0."
+            + "s1P2xJ4lqoRC9tPaGp9tXMQZpQhlAmOZzOEkGOmzSDT5phvl3jTAYC6qSYq6hw56iWmTxL0P-2FjN1N75J1cZQ";
+    Assertions.assertEquals(Optional.of("legacy-user-id"), service.getSubFromToken(legacyToken));
+  }
+
+  @Test
   public void should_get_null_with_jwt_signed_by_other_secret() {
     JwtService otherService =
         new DefaultJwtService("456456456456456456456456456456456456456456456456456456456456", 3600);
