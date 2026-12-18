@@ -18,7 +18,7 @@ public class OidcUserAuthenticationConverter
   @Override
   public AbstractAuthenticationToken convert(Jwt jwt) {
     String email = jwt.getClaimAsString("email");
-    if (email == null || Boolean.FALSE.equals(jwt.getClaimAsBoolean("email_verified"))) {
+    if (email == null || !Boolean.TRUE.equals(jwt.getClaims().get("email_verified"))) {
       throw new InvalidBearerTokenException("Token has no verified email claim");
     }
     return userRepository

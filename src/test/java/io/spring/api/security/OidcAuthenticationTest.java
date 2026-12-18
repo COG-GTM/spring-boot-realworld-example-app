@@ -59,6 +59,18 @@ public class OidcAuthenticationTest {
   }
 
   @Test
+  public void should_reject_known_email_without_verification_claim() {
+    UserRepository userRepository = mock(UserRepository.class);
+    User user = new User("a@b.com", "ab", "", "", "");
+    when(userRepository.findByEmail("a@b.com")).thenReturn(Optional.of(user));
+    OidcUserAuthenticationConverter converter = new OidcUserAuthenticationConverter(userRepository);
+
+    Assertions.assertThrows(
+        InvalidBearerTokenException.class,
+        () -> converter.convert(token().claim("email", "a@b.com").build()));
+  }
+
+  @Test
   public void should_reject_unverified_missing_or_unknown_email() {
     UserRepository userRepository = mock(UserRepository.class);
     when(userRepository.findByEmail("unknown@b.com")).thenReturn(Optional.empty());
@@ -73,6 +85,8 @@ public class OidcAuthenticationTest {
                 token().claim("email", "a@b.com").claim("email_verified", false).build()));
     Assertions.assertThrows(
         InvalidBearerTokenException.class,
-        () -> converter.convert(token().claim("email", "unknown@b.com").build()));
+        () ->
+            converter.convert(
+                token().claim("email", "unknown@b.com").claim("email_verified", true).build()));
   }
 }
