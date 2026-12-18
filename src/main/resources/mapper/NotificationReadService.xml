@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="io.spring.infrastructure.mybatis.readservice.NotificationReadService">
+    <sql id="selectNotificationData">
+        SELECT
+        N.id notificationId,
+        N.type notificationType,
+        N.read_at notificationReadAt,
+        N.created_at notificationCreatedAt,
+        A.slug articleSlug,
+        A.title articleTitle,
+        <include refid="io.spring.infrastructure.mybatis.readservice.ArticleReadService.profileColumns"/>
+        from notifications N
+        left join users U on N.actor_id = U.id
+        left join articles A on N.article_id = A.id
+    </sql>
+
+    <select id="findById" resultMap="transfer.data.notificationData">
+        <include refid="selectNotificationData"/>
+        where N.id = #{id}
+    </select>
+    <select id="findByRecipientWithCursor" resultMap="transfer.data.notificationData">
+        <include refid="selectNotificationData"/>
+        <where>
+            N.recipient_id = #{recipientId}
+            <if test='page.cursor != null and page.direction.name() == "NEXT"'>
+                AND N.created_at &lt; #{page.cursor}
+            </if>
+            <if test='page.cursor != null and page.direction.name() == "PREV"'>
+                AND N.created_at > #{page.cursor}
+            </if>
+        </where>
+        <if test='page.direction.name() == "NEXT"'>
+            order by N.created_at desc
+        </if>
+        <if test='page.direction.name() == "PREV"'>
+            order by N.created_at asc
+        </if>
+        limit #{page.queryLimit}
+    </select>
+    <select id="countUnread" resultType="java.lang.Integer">
+        select count(1) from notifications
+        where recipient_id = #{recipientId} and read_at is null
+    </select>
+</mapper>

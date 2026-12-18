@@ -13,6 +13,7 @@ import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
 import io.spring.core.favorite.ArticleFavorite;
 import io.spring.core.favorite.ArticleFavoriteRepository;
+import io.spring.core.favorite.ArticleFavoritedEvent;
 import io.spring.core.service.AuthorizationService;
 import io.spring.core.user.User;
 import io.spring.graphql.DgsConstants.MUTATION;
@@ -23,6 +24,7 @@ import io.spring.graphql.types.DeletionStatus;
 import io.spring.graphql.types.UpdateArticleInput;
 import java.util.Collections;
 import lombok.AllArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 
 @DgsComponent
 @AllArgsConstructor
@@ -31,6 +33,7 @@ public class ArticleMutation {
   private ArticleCommandService articleCommandService;
   private ArticleFavoriteRepository articleFavoriteRepository;
   private ArticleRepository articleRepository;
+  private ApplicationEventPublisher eventPublisher;
 
   @DgsMutation(field = MUTATION.CreateArticle)
   public DataFetcherResult<ArticlePayload> createArticle(
@@ -74,8 +77,13 @@ public class ArticleMutation {
     User user = SecurityUtil.getCurrentUser().orElseThrow(AuthenticationException::new);
     Article article =
         articleRepository.findBySlug(slug).orElseThrow(ResourceNotFoundException::new);
+    boolean alreadyFavorited =
+        articleFavoriteRepository.find(article.getId(), user.getId()).isPresent();
     ArticleFavorite articleFavorite = new ArticleFavorite(article.getId(), user.getId());
     articleFavoriteRepository.save(articleFavorite);
+    if (!alreadyFavorited) {
+      eventPublisher.publishEvent(new ArticleFavoritedEvent(article.getId(), user.getId()));
+    }
     return DataFetcherResult.<ArticlePayload>newResult()
         .data(ArticlePayload.newBuilder().build())
         .localContext(article)

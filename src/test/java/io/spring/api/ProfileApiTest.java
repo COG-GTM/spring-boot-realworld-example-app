@@ -2,6 +2,7 @@ package io.spring.api;
 
 import static io.restassured.module.mockmvc.RestAssuredMockMvc.given;
 import static org.hamcrest.core.IsEqual.equalTo;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,6 +14,7 @@ import io.spring.application.ProfileQueryService;
 import io.spring.application.data.ProfileData;
 import io.spring.core.user.FollowRelation;
 import io.spring.core.user.User;
+import io.spring.core.user.UserFollowedEvent;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,14 +22,19 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.event.ApplicationEvents;
+import org.springframework.test.context.event.RecordApplicationEvents;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(ProfileApi.class)
 @Import({WebSecurityConfig.class, JacksonCustomizations.class})
+@RecordApplicationEvents
 public class ProfileApiTest extends TestWithCurrentUser {
   private User anotherUser;
 
   @Autowired private MockMvc mvc;
+
+  @Autowired private ApplicationEvents events;
 
   @MockBean private ProfileQueryService profileQueryService;
 
@@ -73,6 +80,26 @@ public class ProfileApiTest extends TestWithCurrentUser {
         .then()
         .statusCode(200);
     verify(userRepository).saveRelation(new FollowRelation(user.getId(), anotherUser.getId()));
+    assertEquals(
+        1,
+        events.stream(UserFollowedEvent.class)
+            .filter(e -> e.equals(new UserFollowedEvent(user.getId(), anotherUser.getId())))
+            .count());
+  }
+
+  @Test
+  public void should_not_publish_event_when_already_following() throws Exception {
+    when(userRepository.findRelation(eq(user.getId()), eq(anotherUser.getId())))
+        .thenReturn(Optional.of(new FollowRelation(user.getId(), anotherUser.getId())));
+    when(profileQueryService.findByUsername(eq(profileData.getUsername()), eq(user)))
+        .thenReturn(Optional.of(profileData));
+    given()
+        .header("Authorization", "Token " + token)
+        .when()
+        .post("/profiles/{username}/follow", anotherUser.getUsername())
+        .then()
+        .statusCode(200);
+    assertEquals(0, events.stream(UserFollowedEvent.class).count());
   }
 
   @Test

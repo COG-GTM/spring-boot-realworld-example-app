@@ -8,12 +8,14 @@ import io.spring.application.ProfileQueryService;
 import io.spring.application.data.ProfileData;
 import io.spring.core.user.FollowRelation;
 import io.spring.core.user.User;
+import io.spring.core.user.UserFollowedEvent;
 import io.spring.core.user.UserRepository;
 import io.spring.graphql.DgsConstants.MUTATION;
 import io.spring.graphql.exception.AuthenticationException;
 import io.spring.graphql.types.Profile;
 import io.spring.graphql.types.ProfilePayload;
 import lombok.AllArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 
 @DgsComponent
 @AllArgsConstructor
@@ -21,6 +23,7 @@ public class RelationMutation {
 
   private UserRepository userRepository;
   private ProfileQueryService profileQueryService;
+  private ApplicationEventPublisher eventPublisher;
 
   @DgsData(parentType = MUTATION.TYPE_NAME, field = MUTATION.FollowUser)
   public ProfilePayload follow(@InputArgument("username") String username) {
@@ -29,8 +32,13 @@ public class RelationMutation {
         .findByUsername(username)
         .map(
             target -> {
+              boolean alreadyFollowing =
+                  userRepository.findRelation(user.getId(), target.getId()).isPresent();
               FollowRelation followRelation = new FollowRelation(user.getId(), target.getId());
               userRepository.saveRelation(followRelation);
+              if (!alreadyFollowing) {
+                eventPublisher.publishEvent(new UserFollowedEvent(user.getId(), target.getId()));
+              }
               Profile profile = buildProfile(username, user);
               return ProfilePayload.newBuilder().profile(profile).build();
             })
