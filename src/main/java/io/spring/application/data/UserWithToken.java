@@ -1,8 +1,10 @@
 package io.spring.application.data;
 
+import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import lombok.Getter;
 
 @Getter
+@JsonPropertyOrder({"email", "username", "bio", "image", "token"})
 public class UserWithToken {
   private String email;
   private String username;
