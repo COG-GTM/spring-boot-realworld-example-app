@@ -53,6 +53,19 @@ Alternatively, you can run
 
     curl http://localhost:8080/tags
 
+# Rate limiting
+
+`RateLimitingFilter` applies per-client token buckets ([Bucket4j](https://bucket4j.com)) to every request:
+
+| Requests | Default limit | Property |
+| --- | --- | --- |
+| `POST /users`, `POST /users/login` (separate bucket each) | 5 / minute | `rate-limit.auth.capacity` |
+| Everything else, including `/graphql` | 100 / minute | `rate-limit.default.capacity` |
+
+The refill window is `rate-limit.period` (default `1m`). Signup and login are always keyed by remote address; other requests are keyed by user id when they carry a valid JWT, otherwise by remote address. Over-limit requests get HTTP 429 with a `Retry-After` header and a body such as `{"errors":{"rate limit":["exceeded, retry in 42 seconds"]}}`.
+
+Buckets are kept in memory: they reset on restart and are not shared across instances, which is fine for this single-node SQLite demo. A clustered deployment needs a distributed Bucket4j backend such as a Redis-backed `ProxyManager`. Behind a reverse proxy, set `server.forward-headers-strategy` so the client IP (not the proxy's) is used, and make sure the proxy overwrites (not appends to) any client-supplied `X-Forwarded-For`/`Forwarded` headers; otherwise callers can pick the address they are limited by.
+
 # Try it out with [Docker](https://www.docker.com/)
 
 You'll need Docker installed.
