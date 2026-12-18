@@ -40,11 +40,11 @@ The secret key is stored in `application.properties`.
 
 # Database
 
-It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database.
+It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without losing test data after every restart), can be changed easily in the `application.properties` for any other database. Flyway 10 only bundles a few databases (SQLite included) in `flyway-core`; for others, also add the matching Flyway module next to the JDBC driver (e.g. `org.flywaydb:flyway-database-postgresql` for PostgreSQL, `org.flywaydb:flyway-mysql` for MySQL).
 
 # Getting started
 
-You'll need Java 11 installed.
+You'll need Java 17 installed (Spring Boot 3.3; the Gradle toolchain targets Java 17).
 
     ./gradlew bootRun
 
