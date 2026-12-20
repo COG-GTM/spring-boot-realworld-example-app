@@ -44,7 +44,7 @@ It uses a ~~H2 in-memory database~~ sqlite database (for easy local test without
 
 # Getting started
 
-You'll need Java 11 installed.
+You'll need Java 21 installed.
 
     ./gradlew bootRun
 
@@ -52,6 +52,10 @@ To test that it works, open a browser tab at http://localhost:8080/tags .
 Alternatively, you can run
 
     curl http://localhost:8080/tags
+
+The GraphiQL page at http://localhost:8080/graphiql is only enabled with the `dev` profile:
+
+    ./gradlew bootRun --args='--spring.profiles.active=dev'
 
 # Try it out with [Docker](https://www.docker.com/)
 

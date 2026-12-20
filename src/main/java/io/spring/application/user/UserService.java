@@ -2,12 +2,12 @@ package io.spring.application.user;
 
 import io.spring.core.user.User;
 import io.spring.core.user.UserRepository;
+import jakarta.validation.Constraint;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import jakarta.validation.Valid;
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
-import javax.validation.Constraint;
-import javax.validation.ConstraintValidator;
-import javax.validation.ConstraintValidatorContext;
-import javax.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -84,7 +84,9 @@ class UpdateUserValidator implements ConstraintValidator<UpdateUserConstraint, U
             .findByUsername(inputUsername)
             .map(user -> user.equals(targetUser))
             .orElse(true);
-    if (isEmailValid && isUsernameValid) {
+    boolean isPasswordValid =
+        new PasswordLengthValidator().isValid(value.getParam().getPassword(), context);
+    if (isEmailValid && isUsernameValid && isPasswordValid) {
       return true;
     } else {
       context.disableDefaultConstraintViolation();
@@ -98,6 +100,12 @@ class UpdateUserValidator implements ConstraintValidator<UpdateUserConstraint, U
         context
             .buildConstraintViolationWithTemplate("username already exist")
             .addPropertyNode("username")
+            .addConstraintViolation();
+      }
+      if (!isPasswordValid) {
+        context
+            .buildConstraintViolationWithTemplate("is too long (maximum is 72 bytes)")
+            .addPropertyNode("password")
             .addConstraintViolation();
       }
       return false;

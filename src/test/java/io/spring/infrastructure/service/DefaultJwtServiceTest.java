@@ -13,7 +13,8 @@ public class DefaultJwtServiceTest {
 
   @BeforeEach
   public void setUp() {
-    jwtService = new DefaultJwtService("123123123123123123123123123123123123123123123123123123123123", 3600);
+    jwtService =
+        new DefaultJwtService("123123123123123123123123123123123123123123123123123123123123", 3600);
   }
 
   @Test
@@ -37,5 +38,16 @@ public class DefaultJwtServiceTest {
     String token =
         "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJhaXNlbnNpeSIsImV4cCI6MTUwMjE2MTIwNH0.SJB-U60WzxLYNomqLo4G3v3LzFxJKuVrIud8D8Lz3-mgpo9pN1i7C8ikU_jQPJGm8HsC1CquGMI-rSuM7j6LDA";
     Assertions.assertFalse(jwtService.getSubFromToken(token).isPresent());
+  }
+
+  @Test
+  public void should_accept_hs512_token_issued_by_jjwt_0_11() {
+    // Signed by the previous jjwt 0.11.2 DefaultJwtService with the key below; expires in 2100.
+    String token =
+        "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJsZWdhY3ktdXNlci1pZCIsImV4cCI6NDEwMjQ0NDgwMH0.1bINbtlSnHotNmF0n_7wz5jhYnzx13-HM7EMuCoyro6FGC_1LHP0BibNm-b81XLS88V5DA0Soee5vd6OPve7-g";
+    JwtService service =
+        new DefaultJwtService(
+            "0123456789012345678901234567890123456789012345678901234567890123", 3600);
+    Assertions.assertEquals(Optional.of("legacy-user-id"), service.getSubFromToken(token));
   }
 }
