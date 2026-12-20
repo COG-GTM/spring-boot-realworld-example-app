@@ -1,6 +1,9 @@
 package io.spring.infrastructure.service;
 
 import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.CompressionCodec;
+import io.jsonwebtoken.CompressionException;
+import io.jsonwebtoken.Header;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -41,11 +44,24 @@ public class DefaultJwtService implements JwtService {
   public Optional<String> getSubFromToken(String token) {
     try {
       Jws<Claims> claimsJws =
-          Jwts.parserBuilder().setSigningKey(signingKey).build().parseClaimsJws(token);
+          Jwts.parserBuilder()
+              .setSigningKey(signingKey)
+              .setCompressionCodecResolver(DefaultJwtService::rejectCompressedTokens)
+              .build()
+              .parseClaimsJws(token);
       return Optional.ofNullable(claimsJws.getBody().getSubject());
     } catch (Exception e) {
       return Optional.empty();
     }
+  }
+
+  // jjwt 0.11 decompresses the payload before verifying the signature; we never issue
+  // compressed tokens, so refuse them up front.
+  private static CompressionCodec rejectCompressedTokens(Header header) {
+    if (header.getCompressionAlgorithm() != null) {
+      throw new CompressionException("Compressed tokens are not accepted");
+    }
+    return null;
   }
 
   private Date expireTimeFromNow() {
