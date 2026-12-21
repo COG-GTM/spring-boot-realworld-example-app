@@ -96,7 +96,7 @@ Requests and responses follow the [RealWorld API spec](https://realworld-docs.ne
 
 ### GraphQL
 
-The GraphQL API is implemented with the [Netflix DGS framework](https://github.com/Netflix/dgs-framework). The schema is [`src/main/resources/schema/schema.graphqls`](src/main/resources/schema/schema.graphqls); the DGS codegen plugin generates the Java types into the `io.spring.graphql` package (under `build/generated`) at build time.
+The GraphQL API is implemented with the [Netflix DGS framework](https://github.com/Netflix/dgs-framework). The schema is [`src/main/resources/schema/schema.graphqls`](src/main/resources/schema/schema.graphqls); the DGS codegen plugin generates the Java model types into `io.spring.graphql.types` and the `DgsConstants` class into `io.spring.graphql` (under `build/generated`) at build time.
 
 - Endpoint: `POST http://localhost:8080/graphql`
 - GraphiQL IDE: http://localhost:8080/graphiql. **Currently renders a blank page:** the page bundled with DGS 4.9.21 loads unversioned `react`/`react-dom` UMD scripts from unpkg, and current React releases no longer publish UMD builds. Use another GraphQL client (Postman, Insomnia, curl) against `/graphql` instead.
