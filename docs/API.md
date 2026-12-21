@@ -139,6 +139,7 @@ Connections follow the Relay style: `edges { cursor node }` plus `pageInfo { sta
 - Pass `first` (optionally with `after`) to page forward, or `last` (optionally with `before`) to page backward. Passing neither is an error.
 - Article connections cap the page size at 1000. `Article.comments` does not apply a row limit in SQL; it drops one row past `first`/`last` and returns everything else, so its page size is not enforced.
 - A cursor is an epoch-millisecond timestamp string.
+- `feed` and `Profile.feed` apply the SQL `limit` to article-tag join rows, so articles with several tags can shrink a page and make `hasNextPage` report `false` while older articles remain. The REST feed (`/articles/feed`) has the same row-vs-article limit problem and can return short pages.
 
 ### Example
 
