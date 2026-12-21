@@ -113,7 +113,7 @@ Resolvers are in [`src/main/java/io/spring/graphql`](../src/main/java/io/spring/
 | `profile` | `username` | Optional | `ProfilePayload` |
 | `tags` | | No | `[String]` |
 
-`Article.comments` and `Profile.articles`, `Profile.favorites` and `Profile.feed` are paginated connections with the same arguments. `Profile.feed` is computed for the profile owner (`ArticleDatafetcher.userFeed` passes the owner, not the caller), so `favorited` and `author.following` on its items reflect the owner's state.
+`Article.comments` and `Profile.articles`, `Profile.favorites` and `Profile.feed` are paginated connections with the same arguments. `Profile.feed` is computed for the profile owner (`ArticleDatafetcher.userFeed` passes the owner, not the caller), so `favorited` on its items reflects the owner's state. `author.following` is still computed for the caller, because `ProfileDatafetcher.getAuthor` reloads the profile for the current user.
 
 ### Mutations
 
