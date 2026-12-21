@@ -11,9 +11,13 @@ The code is split into layers inspired by Domain-Driven Design, with a CQRS-styl
    (ArticleCommandService, UserService)          |
                      |                           v
                      v                 infrastructure/mybatis/readservice
-   infrastructure/repository  ---->    infrastructure/mybatis/mapper
-                     \                  /
-                      v                v
+   infrastructure/repository                     |   (ArticleReadService.xml,
+                     |                           |    CommentReadService.xml, ...)
+                     v                           |
+   infrastructure/mybatis/mapper                 |
+   (ArticleMapper.xml, UserMapper.xml, ...)      |
+                      \                         /
+                       v                       v
                   MyBatis XML (resources/mapper) -> SQLite
 ```
 
