@@ -74,6 +74,33 @@ public class DateTimeHandlerTest {
     }
   }
 
+  @Test
+  public void should_read_and_compare_timestamps_stored_as_epoch_millis() throws Exception {
+    DateTime time = new DateTime(2026, 12, 21, 15, 30, 45, 123, DateTimeZone.UTC);
+    try (Statement statement = connection.createStatement()) {
+      statement.execute("insert into times (id, created_at) values (1, " + time.getMillis() + ")");
+    }
+    insert(2, time.plusMillis(1));
+
+    try (PreparedStatement ps =
+            connection.prepareStatement("select typeof(created_at) from times where id = 2");
+        ResultSet rs = ps.executeQuery()) {
+      Assertions.assertTrue(rs.next());
+      Assertions.assertEquals("integer", rs.getString(1));
+    }
+
+    try (PreparedStatement ps =
+        connection.prepareStatement("select id, created_at from times where created_at < ?")) {
+      handler.setParameter(ps, 1, time.plusMillis(1), null);
+      try (ResultSet rs = ps.executeQuery()) {
+        Assertions.assertTrue(rs.next());
+        Assertions.assertEquals(1, rs.getInt("id"));
+        Assertions.assertEquals(time.getMillis(), handler.getResult(rs, "created_at").getMillis());
+        Assertions.assertFalse(rs.next());
+      }
+    }
+  }
+
   private void insert(int id, DateTime time) throws Exception {
     try (PreparedStatement ps =
         connection.prepareStatement("insert into times (id, created_at) values (?, ?)")) {
