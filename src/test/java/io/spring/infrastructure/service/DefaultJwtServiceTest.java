@@ -71,4 +71,19 @@ public class DefaultJwtServiceTest {
             .encodeToString("{\"sub\":\"attacker\",\"exp\":4102444800}".getBytes());
     Assertions.assertFalse(jwtService.getSubFromToken(header + "." + payload + ".").isPresent());
   }
+
+  @Test
+  public void should_sign_with_hs512_and_reject_other_key_for_64_byte_secret() {
+    String secret = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    JwtService hs512Service = new DefaultJwtService(secret, 3600);
+    JwtService otherHs512Service = new DefaultJwtService(secret.replace('0', 'z'), 3600);
+    User user = new User("email@email.com", "username", "123", "", "");
+
+    String token = hs512Service.toToken(user);
+    String header = new String(Base64.getUrlDecoder().decode(token.split("\\.")[0]));
+
+    Assertions.assertTrue(header.contains("\"alg\":\"HS512\""));
+    Assertions.assertEquals(Optional.of(user.getId()), hs512Service.getSubFromToken(token));
+    Assertions.assertFalse(otherHs512Service.getSubFromToken(token).isPresent());
+  }
 }
