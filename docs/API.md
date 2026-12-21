@@ -58,9 +58,9 @@ A `profile` has `username`, `bio`, `image` and `following`. Unfollowing a user y
 
 - `GET /articles` query parameters: `tag`, `author` (username), `favorited` (username), `offset` (default `0`), `limit` (default `20`, max `100`). Results are newest first.
 - `GET /articles/feed` returns articles by users the caller follows, with `offset` and `limit`.
-- Create body: `{"article": {"title", "description", "body", "tagList"?}}`. `title`, `description` and `body` must not be blank, and the slug derived from the title must not already exist.
+- Create body: `{"article": {"title", "description", "body", "tagList"}}`. `title`, `description` and `body` must not be blank, and the slug derived from the title must not already exist. Always send `tagList` (use `[]` for no tags): omitting it currently causes a `500`, because `Article` builds its tag set from a null list.
 - Update body: `{"article": {"title"?, "description"?, "body"?}}`. Changing the title also changes the slug.
-- An `article` has `slug`, `title`, `description`, `body`, `tagList`, `createdAt`, `updatedAt`, `favorited`, `favoritesCount` and `author` (a profile).
+- An `article` has `slug`, `title`, `description`, `body`, `tagList`, `createdAt`, `updatedAt`, `favorited`, `favoritesCount` and `author` (a profile). The response also contains `id` and `cursor`, which are not part of the RealWorld spec. They are serialized from `ArticleData`.
 
 The slug is the lower-cased title with whitespace and some punctuation replaced by `-` ([`Article.toSlug`](../src/main/java/io/spring/core/article/Article.java)).
 
@@ -72,7 +72,7 @@ The slug is the lower-cased title with whitespace and some punctuation replaced 
 | POST | `/articles/{slug}/comments` | Yes | `201` `{"comment": {...}}` |
 | DELETE | `/articles/{slug}/comments/{id}` | Yes, comment author or article author | `204` |
 
-Create body: `{"comment": {"body"}}`. A `comment` has `id`, `body`, `createdAt`, `updatedAt` and `author`.
+Create body: `{"comment": {"body"}}`. A `comment` has `id`, `body`, `createdAt`, `updatedAt` and `author`, plus a non-spec `cursor` field serialized from `CommentData`.
 
 ### Tags
 
@@ -119,7 +119,7 @@ Resolvers are in [`src/main/java/io/spring/graphql`](../src/main/java/io/spring/
 | --- | --- | --- | --- |
 | `createUser` | `input: {email, username, password}` | No | `UserResult` (`UserPayload` or `Error`) |
 | `login` | `email`, `password` | No | `UserPayload` |
-| `updateUser` | `changes: {email, username, password, image, bio}` | Yes | `UserPayload` |
+| `updateUser` | `changes: {email, username, password, image, bio}` | Yes (anonymous calls return `null` with no error) | `UserPayload` |
 | `followUser` / `unfollowUser` | `username` | Yes | `ProfilePayload` |
 | `createArticle` | `input: {title, description, body, tagList}` | Yes | `ArticlePayload` |
 | `updateArticle` | `slug`, `changes: {title, description, body}` | Yes, author only | `ArticlePayload` |
@@ -135,7 +135,7 @@ Resolvers are in [`src/main/java/io/spring/graphql`](../src/main/java/io/spring/
 Connections follow the Relay style: `edges { cursor node }` plus `pageInfo { startCursor endCursor hasNextPage hasPreviousPage }`.
 
 - Pass `first` (optionally with `after`) to page forward, or `last` (optionally with `before`) to page backward. Passing neither is an error.
-- Page size is capped at 1000.
+- Article connections cap the page size at 1000. `Article.comments` does not apply a row limit in SQL; it drops one row past `first`/`last` and returns everything else, so its page size is not enforced.
 - A cursor is an epoch-millisecond timestamp string.
 
 ### Example

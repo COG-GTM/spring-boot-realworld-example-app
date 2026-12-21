@@ -46,7 +46,7 @@ On first start Flyway creates the schema from [`V1__create_tables.sql`](src/main
     ./gradlew build        # compile, generate GraphQL types, run tests, package the jar
     ./gradlew test         # run the test suite only
 
-Tests use the `test` profile ([`application-test.properties`](src/main/resources/application-test.properties)), which switches to an in-memory SQLite database.
+Most tests use the `test` profile ([`application-test.properties`](src/main/resources/application-test.properties)), which switches to an in-memory SQLite database. `RealworldApplicationTests` does not activate that profile, so it starts against the default `dev.db` file and Flyway may create or migrate it.
 
 ### Code format
 
@@ -163,7 +163,7 @@ Key properties in [`application.properties`](src/main/resources/application.prop
 | `jwt.sessionTime` | Token lifetime in seconds (default `86400`, 24 hours) |
 | `image.default` | Avatar URL assigned to newly registered users |
 
-Any of these can be overridden with standard Spring Boot mechanisms, for example `JWT_SECRET=... ./gradlew bootRun` or `--jwt.secret=...`. The `jwt.secret` committed in the repository is for local development only; always override it in any shared or deployed environment.
+Any of these can be overridden with standard Spring Boot mechanisms. Prefer environment variables for secrets, for example `JWT_SECRET=... ./gradlew bootRun`. Avoid passing `--jwt.secret=...` on the command line, because process arguments are visible to other users on the host. The `jwt.secret` committed in the repository is for local development only; always override it in any shared or deployed environment.
 
 ## Database
 
