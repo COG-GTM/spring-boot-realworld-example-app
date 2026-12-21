@@ -29,7 +29,7 @@ Versions are taken from [`build.gradle`](build.gradle) and [`gradle-wrapper.prop
 
 ### Prerequisites
 
-A JDK between **11 and 17**. The project targets Java 11, and the bundled Gradle 7.4 wrapper cannot run on JDK 18+ (it fails with `Unsupported class file major version`). If your default JDK is newer, point `JAVA_HOME` at a JDK 11 or 17 install before running `./gradlew`.
+A JDK between **11 and 17**. The project targets Java 11, and the bundled Gradle 7.4 wrapper cannot run on JDK 18+ (it fails with `Unsupported class file major version`). If your default JDK is newer, point `JAVA_HOME` at a JDK 11 or 17 install before running `./gradlew`. Use **JDK 11** for `./gradlew build` and the Spotless tasks: the default `googleJavaFormat()` step that Spotless 6.2.1 uses needs internal `javac` packages that JDK 16+ does not export, so `spotlessJavaCheck` can fail on JDK 17.
 
 ### Run the application
 
