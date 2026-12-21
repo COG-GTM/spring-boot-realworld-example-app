@@ -66,7 +66,7 @@ The API is then available at http://localhost:8081.
 
 ### Using a RealWorld frontend
 
-The API is served from the root, http://localhost:8080, **not** http://localhost:8080/api as some frontend documentation suggests. CORS allows any origin with the `Authorization`, `Cache-Control` and `Content-Type` headers.
+The API is served from the root, http://localhost:8080, **not** http://localhost:8080/api as some frontend documentation suggests. CORS allows any origin with the `Authorization`, `Cache-Control` and `Content-Type` headers, but does not allow credentials (`setAllowCredentials(false)`). Send the token in the `Authorization` header and do not use `credentials: "include"`, or the browser will block the response.
 
 ## API overview
 
