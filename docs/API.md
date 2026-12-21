@@ -64,7 +64,7 @@ A `profile` has `username`, `bio`, `image` and `following`. Unfollowing a user y
 - Update body: `{"article": {"title"?, "description"?, "body"?}}`. Changing the title recomputes the slug from the new title; a change that only differs in letter case keeps the same slug.
 - An `article` has `slug`, `title`, `description`, `body`, `tagList`, `createdAt`, `updatedAt`, `favorited`, `favoritesCount` and `author` (a profile). The response also contains `id` and `cursor`, which are not part of the RealWorld spec. They are serialized from `ArticleData`.
 
-The slug is the lower-cased title with whitespace and some punctuation replaced by `-` ([`Article.toSlug`](../src/main/java/io/spring/core/article/Article.java)).
+The slug is the lower-cased title with whitespace and some punctuation replaced by `-` ([`Article.toSlug`](../src/main/java/io/spring/core/article/Article.java)). An article titled `Feed` gets the slug `feed`, and `GET /articles/feed` always goes to the feed endpoint, so that article can't be fetched over REST. Anonymous callers get `401`.
 
 ### Comments
 
