@@ -59,7 +59,7 @@ A `profile` has `username`, `bio`, `image` and `following`. Unfollowing a user y
 | DELETE | `/articles/{slug}/favorite` | Yes | `200` `{"article": {...}}` |
 
 - `GET /articles` query parameters: `tag`, `author` (username), `favorited` (username), `offset` (default `0`), `limit` (default `20`, max `100`). Results are newest first.
-- `GET /articles/feed` returns articles by users the caller follows, with `offset` and `limit`.
+- `GET /articles/feed` returns articles by users the caller follows, with `offset` and `limit`. If the caller follows at least one user but the page is empty (followed users have no articles, or `offset` is past the end), it currently returns `500`: `ArticleFavoritesReadService.articlesFavoriteCount` renders `where id in` with no values. The GraphQL `feed` and `Profile.feed` connections share this path.
 - Create body: `{"article": {"title", "description", "body", "tagList"}}`. `title`, `description` and `body` must not be blank, and the slug derived from the title must not already exist. A missing or `null` `title` returns `500` instead of `422`, because the duplicate-slug validator calls `Article.toSlug(null)`. Always send `tagList` (use `[]` for no tags): omitting it currently causes a `500`, because `Article` builds its tag set from a null list.
 - Update body: `{"article": {"title"?, "description"?, "body"?}}`. Changing the title also changes the slug.
 - An `article` has `slug`, `title`, `description`, `body`, `tagList`, `createdAt`, `updatedAt`, `favorited`, `favoritesCount` and `author` (a profile). The response also contains `id` and `cursor`, which are not part of the RealWorld spec. They are serialized from `ArticleData`.
