@@ -19,7 +19,7 @@ The code is split into layers inspired by Domain-Driven Design, with a CQRS-styl
 
 ## Layers
 
-**`core`**: the domain model. Entities (`Article`, `Tag`, `Comment`, `User`, `FollowRelation`, `ArticleFavorite`) and repository interfaces (`ArticleRepository`, `CommentRepository`, `UserRepository`, `ArticleFavoriteRepository`). `core/service` holds `AuthorizationService` (who may edit an article or comment) and the `JwtService` interface. This layer depends only on Joda-Time and Lombok.
+**`core`**: the domain model. Entities (`Article`, `Tag`, `Comment`, `User`, `FollowRelation`, `ArticleFavorite`) and repository interfaces (`ArticleRepository`, `CommentRepository`, `UserRepository`, `ArticleFavoriteRepository`). `core/service` holds `AuthorizationService` (who may edit an article or comment) and the `JwtService` interface. This layer depends on Joda-Time and Lombok, plus Spring stereotype annotations on `UserRepository` (`@Repository`) and `JwtService` (`@Service`).
 
 **`application`**: use cases.
 - Writes: `article/ArticleCommandService` and `user/UserService` validate input (`@Validated` with custom constraints such as `DuplicatedArticleConstraint`, `DuplicatedEmailConstraint`, `DuplicatedUsernameConstraint` and `UpdateUserConstraint`) and call the core repositories. Simple writes such as follow, favorite and comment go straight from the adapter to the repository.
