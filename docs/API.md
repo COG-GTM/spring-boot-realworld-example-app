@@ -90,6 +90,8 @@ Create body: `{"comment": {"body"}}`. A `comment` has `id`, `body`, `createdAt`,
 | `403` | Not allowed to modify the resource | Spring Boot default error JSON (`timestamp`, `status`, `error`, `path`) |
 | `404` | Unknown slug, username or comment | Spring Boot default error JSON |
 | `422` | Validation failure | `{"errors": {"<field>": ["<message>", ...]}}` |
+
+The `403`/`404` JSON body applies to API clients. A request that accepts `text/html` (such as a browser) gets Spring Boot's HTML "Whitelabel" error page instead, from `BasicErrorController`.
 | `422` | Wrong login credentials | `{"message": "invalid email or password"}` |
 
 Validation errors are produced by [`CustomizeExceptionHandler`](../src/main/java/io/spring/api/exception/CustomizeExceptionHandler.java).
