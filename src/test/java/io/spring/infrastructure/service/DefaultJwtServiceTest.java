@@ -2,6 +2,7 @@ package io.spring.infrastructure.service;
 
 import io.spring.core.service.JwtService;
 import io.spring.core.user.User;
+import java.util.Base64;
 import java.util.Optional;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,5 +39,36 @@ public class DefaultJwtServiceTest {
     String token =
         "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJhaXNlbnNpeSIsImV4cCI6MTUwMjE2MTIwNH0.SJB-U60WzxLYNomqLo4G3v3LzFxJKuVrIud8D8Lz3-mgpo9pN1i7C8ikU_jQPJGm8HsC1CquGMI-rSuM7j6LDA";
     Assertions.assertFalse(jwtService.getSubFromToken(token).isPresent());
+  }
+
+  @Test
+  public void should_get_null_with_token_signed_by_another_key() {
+    JwtService otherService =
+        new DefaultJwtService("456456456456456456456456456456456456456456456456456456456456", 3600);
+    String token = otherService.toToken(new User("email@email.com", "username", "123", "", ""));
+    Assertions.assertFalse(jwtService.getSubFromToken(token).isPresent());
+  }
+
+  @Test
+  public void should_get_null_with_tampered_payload() {
+    String token = jwtService.toToken(new User("email@email.com", "username", "123", "", ""));
+    String[] parts = token.split("\\.");
+    String forgedPayload =
+        Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString("{\"sub\":\"attacker\",\"exp\":4102444800}".getBytes());
+    String tampered = parts[0] + "." + forgedPayload + "." + parts[2];
+    Assertions.assertFalse(jwtService.getSubFromToken(tampered).isPresent());
+  }
+
+  @Test
+  public void should_get_null_with_unsigned_token() {
+    String header =
+        Base64.getUrlEncoder().withoutPadding().encodeToString("{\"alg\":\"none\"}".getBytes());
+    String payload =
+        Base64.getUrlEncoder()
+            .withoutPadding()
+            .encodeToString("{\"sub\":\"attacker\",\"exp\":4102444800}".getBytes());
+    Assertions.assertFalse(jwtService.getSubFromToken(header + "." + payload + ".").isPresent());
   }
 }
