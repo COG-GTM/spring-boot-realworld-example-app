@@ -20,7 +20,7 @@ Unauthenticated access to a protected REST route returns `401`. GraphQL is alway
 
 ## REST
 
-Request and response bodies are JSON wrapped in a root key, as in the [RealWorld spec](https://realworld-docs.netlify.app/specifications/backend/endpoints/). Timestamps are ISO-8601 in UTC.
+Request and response bodies are JSON wrapped in a root key (article lists use two top-level keys, `articles` and `articlesCount`), as in the [RealWorld spec](https://realworld-docs.netlify.app/specifications/backend/endpoints/). Timestamps are ISO-8601 in UTC.
 
 ### Users
 

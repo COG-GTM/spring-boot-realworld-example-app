@@ -74,7 +74,7 @@ See [docs/API.md](docs/API.md) for the full endpoint and schema reference.
 
 ### REST
 
-Requests and responses follow the [RealWorld API spec](https://realworld-docs.netlify.app/specifications/backend/endpoints/) and are wrapped in a root key (`{"user": {...}}`, `{"article": {...}}`). Authenticate with the header `Authorization: Token <jwt>`.
+Requests and responses follow the [RealWorld API spec](https://realworld-docs.netlify.app/specifications/backend/endpoints/) and are wrapped in a root key (`{"user": {...}}`, `{"article": {...}}`). Article lists and the feed return `{"articles": [...], "articlesCount": n}`, with both keys at the top level. Authenticate with the header `Authorization: Token <jwt>`.
 
 | Method | Path | Auth |
 | --- | --- | --- |
