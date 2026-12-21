@@ -64,7 +64,7 @@ A `profile` has `username`, `bio`, `image` and `following`. Unfollowing a user y
 - Update body: `{"article": {"title"?, "description"?, "body"?}}`. Changing the title recomputes the slug from the new title; a change that only differs in letter case keeps the same slug. If the new slug matches another article's slug, the request currently fails with a `500` from the database unique constraint, not a `422`, because `UpdateArticleParam` has no duplicate-slug validator.
 - An `article` has `slug`, `title`, `description`, `body`, `tagList`, `createdAt`, `updatedAt`, `favorited`, `favoritesCount` and `author` (a profile). The response also contains `id` and `cursor`, which are not part of the RealWorld spec. They are serialized from `ArticleData`.
 
-The slug is the lower-cased title with whitespace and some punctuation replaced by `-` ([`Article.toSlug`](../src/main/java/io/spring/core/article/Article.java)). An article titled `Feed` gets the slug `feed`, and `GET /articles/feed` always goes to the feed endpoint, so that article can't be fetched over REST. Anonymous callers get `401`.
+The slug is the lower-cased title with whitespace and some punctuation replaced by `-` ([`Article.toSlug`](../src/main/java/io/spring/core/article/Article.java)). An article titled `Feed` gets the slug `feed`, and `GET /articles/feed` always goes to the feed endpoint, so that article can't be fetched by slug over REST (it still appears in `GET /articles` lists). Anonymous callers get `401`.
 
 ### Comments
 
@@ -136,7 +136,7 @@ Resolvers are in [`src/main/java/io/spring/graphql`](../src/main/java/io/spring/
 
 Connections follow the Relay style: `edges { cursor node }` plus `pageInfo { startCursor endCursor hasNextPage hasPreviousPage }`.
 
-- Pass `first` (optionally with `after`) to page forward, or `last` (optionally with `before`) to page backward. Passing neither is an error.
+- Pass `first` (optionally with `after`) to page forward, or `last` (optionally with `before`) to page backward. Passing neither is an error. If both `first` and `last` are passed, `first` wins and `last`/`before` are silently ignored (despite the error text saying only one may be present).
 - Article connections cap the page size at 1000. `Article.comments` does not apply a row limit in SQL; it drops one row past `first`/`last` and returns everything else, so its page size is not enforced.
 - A cursor is an epoch-millisecond timestamp string. `after`/`before` compare `created_at` strictly with no ID tie-breaker, so records that share the boundary timestamp are skipped.
 - `feed` and `Profile.feed` apply the SQL `limit` to article-tag join rows, so articles with several tags can shrink a page and make `hasNextPage` report `false` while older articles remain. The REST feed (`/articles/feed`) has the same row-vs-article limit problem and can return short pages. When the limit cuts through an article's tag rows, that article's `tagList` is silently missing some tags.
