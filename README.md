@@ -159,7 +159,7 @@ Key properties in [`application.properties`](src/main/resources/application.prop
 | Property | Purpose |
 | --- | --- |
 | `spring.datasource.url` | Database URL (default `jdbc:sqlite:dev.db`) |
-| `jwt.secret` | HMAC key used to sign JWTs (HS512) |
+| `jwt.secret` | HMAC key used to sign JWTs. Use at least 64 bytes: `DefaultJwtService` builds an HS512 key, but `signWith(key)` lets JJWT pick the algorithm from the key length, so a shorter key signs with HS384/HS256 or (under 32 bytes) fails to issue tokens |
 | `jwt.sessionTime` | Token lifetime in seconds (default `86400`, 24 hours) |
 | `image.default` | Avatar URL assigned to newly registered users |
 
