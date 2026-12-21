@@ -103,7 +103,7 @@ The GraphQL API is implemented with the [Netflix DGS framework](https://github.c
 - Auth: the same `Authorization: Token <jwt>` header as REST. Get a token from the `createUser` or `login` mutation.
 - Queries: `article`, `articles`, `feed`, `me`, `profile`, `tags`
 - Mutations: `createUser`, `login`, `updateUser`, `followUser`, `unfollowUser`, `createArticle`, `updateArticle`, `favoriteArticle`, `unfavoriteArticle`, `deleteArticle`, `addComment`, `deleteComment`
-- Lists use Relay-style cursor pagination (`first`/`after` or `last`/`before`); one of `first` or `last` is required.
+- Connection fields (`articles`, `feed`, `Article.comments`, `Profile.articles`, `Profile.favorites`, `Profile.feed`) use Relay-style cursor pagination (`first`/`after` or `last`/`before`); one of `first` or `last` is required. Plain lists such as `tags` and `Article.tagList` take no pagination arguments.
 
 A visualization of the schema:
 
