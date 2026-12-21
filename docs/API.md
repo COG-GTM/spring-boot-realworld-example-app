@@ -127,7 +127,7 @@ Resolvers are in [`src/main/java/io/spring/graphql`](../src/main/java/io/spring/
 | `updateArticle` | `slug`, `changes: {title, description, body}` | Yes, author only | `ArticlePayload` |
 | `favoriteArticle` / `unfavoriteArticle` | `slug` | Yes | `ArticlePayload` |
 | `deleteArticle` | `slug` | Yes, author only | `DeletionStatus` |
-| `addComment` | `slug`, `body` | Yes | `CommentPayload` |
+| `addComment` | `slug`, `body` | Yes (an empty `body` is accepted, unlike REST) | `CommentPayload` |
 | `deleteComment` | `slug`, `id` | Yes, comment or article author | `DeletionStatus` |
 
 `createUser` returns bean-validation problems as data (an `Error` with `message: "BAD_REQUEST"` and `errors: [{key, value}]`). The `input` argument itself is nullable in the schema, but omitting it or passing `null` causes an internal error, because `UserMutation.createUser` dereferences it before validation. If `email`, `username` or `password` is missing from `CreateUserInput`, GraphQL schema validation rejects the request and the error appears in the top-level `errors` array. Other mutations report errors in the standard GraphQL `errors` array: bad login credentials as `UNAUTHENTICATED`, and bean-validation failures as `BAD_REQUEST` with per-field messages in `extensions` ([`GraphQLCustomizeExceptionHandler`](../src/main/java/io/spring/graphql/exception/GraphQLCustomizeExceptionHandler.java)).
