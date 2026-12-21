@@ -86,6 +86,7 @@ Create body: `{"comment": {"body"}}`. A `comment` has `id`, `body`, `createdAt`,
 
 | Status | When | Body |
 | --- | --- | --- |
+| `400` | Malformed JSON, or a body missing the root key (e.g. `article`) | Spring Boot default error JSON |
 | `401` | Protected route without a valid token | empty |
 | `403` | Not allowed to modify the resource | Spring Boot default error JSON (`timestamp`, `status`, `error`, `path`) |
 | `404` | Unknown slug, username or comment | Spring Boot default error JSON |
