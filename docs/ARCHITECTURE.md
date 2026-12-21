@@ -53,10 +53,10 @@ The code is split into layers inspired by Domain-Driven Design, with a CQRS-styl
 Tests are in `src/test/java` and run with JUnit 5 (`./gradlew test`):
 
 - `api/*ApiTest`: `@WebMvcTest` controller tests with REST Assured MockMvc and mocked services.
-- `infrastructure/**`: `@MybatisTest` repository tests against an in-memory SQLite database (`DbTestBase`, `test` profile).
-- `application/**`: query service tests on the real MyBatis read services.
+- `infrastructure/**`: `@MybatisTest` repository tests extending `DbTestBase` (in-memory SQLite, `test` profile). `ArticleRepositoryTransactionTest` instead loads the full context with `@SpringBootTest` on the `test` profile.
+- `application/**`: query service tests that extend `DbTestBase` and use the real MyBatis read services.
 - `core/article/ArticleTest`: slug generation unit tests.
-- `infrastructure/service/DefaultJwtServiceTest`: token round-trip tests.
+- `infrastructure/service/DefaultJwtServiceTest`: plain JUnit token round-trip tests (no Spring context).
 - `RealworldApplicationTests`: full `@SpringBootTest` context-load check.
 
 There are no automated tests for the GraphQL resolvers.

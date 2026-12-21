@@ -46,7 +46,7 @@ On first start Flyway creates the schema from [`V1__create_tables.sql`](src/main
     ./gradlew build        # compile, generate GraphQL types, run tests, package the jar
     ./gradlew test         # run the test suite only
 
-Most tests use the `test` profile ([`application-test.properties`](src/main/resources/application-test.properties)), which switches to an in-memory SQLite database. `RealworldApplicationTests` does not activate that profile, so it starts against the default `dev.db` file and Flyway may create or migrate it.
+Database-backed tests (`DbTestBase` subclasses and `ArticleRepositoryTransactionTest`) use the `test` profile ([`application-test.properties`](src/main/resources/application-test.properties)), which switches to an in-memory SQLite database. Controller tests use `@WebMvcTest` with mocked services, and `ArticleTest` and `DefaultJwtServiceTest` are plain unit tests. `RealworldApplicationTests` does not activate that profile, so it starts against the default `dev.db` file and Flyway may create or migrate it.
 
 ### Code format
 
