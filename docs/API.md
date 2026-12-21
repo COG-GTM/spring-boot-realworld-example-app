@@ -1,0 +1,161 @@
+# API reference
+
+The application exposes the same functionality over REST and GraphQL. Both are served from the root of the server (default http://localhost:8080) and share the same authentication.
+
+## Authentication
+
+Clients obtain a JWT from registration or login (REST `POST /users`, `POST /users/login`; GraphQL `createUser`, `login`) and send it on later requests:
+
+    Authorization: Token <jwt>
+
+[`JwtTokenFilter`](../src/main/java/io/spring/api/security/JwtTokenFilter.java) takes the second space-separated part of the header, validates it with [`DefaultJwtService`](../src/main/java/io/spring/infrastructure/service/DefaultJwtService.java) (HS512, key `jwt.secret`, lifetime `jwt.sessionTime` seconds), and loads the user whose id is the token's `sub` claim. Invalid or expired tokens are ignored, so the request continues as anonymous.
+
+Access rules live in [`WebSecurityConfig`](../src/main/java/io/spring/api/security/WebSecurityConfig.java):
+
+- Public: `OPTIONS` requests, `/graphql`, `/graphiql`, `POST /users`, `POST /users/login`, and `GET` on `/articles/**`, `/profiles/**` and `/tags`.
+- `GET /articles/feed` requires authentication.
+- Everything else requires authentication.
+
+Unauthenticated access to a protected REST route returns `401`. GraphQL is always reachable; each resolver checks for a current user itself.
+
+## REST
+
+Request and response bodies are JSON wrapped in a root key, as in the [RealWorld spec](https://realworld-docs.netlify.app/specifications/backend/endpoints/). Timestamps are ISO-8601 in UTC.
+
+### Users
+
+| Method | Path | Auth | Body | Success |
+| --- | --- | --- | --- | --- |
+| POST | `/users` | No | `{"user": {"email", "username", "password"}}` | `201` `{"user": {...}}` |
+| POST | `/users/login` | No | `{"user": {"email", "password"}}` | `200` `{"user": {...}}` |
+| GET | `/user` | Yes | | `200` `{"user": {...}}` |
+| PUT | `/user` | Yes | `{"user": {"email"?, "username"?, "password"?, "bio"?, "image"?}}` | `200` `{"user": {...}}` |
+
+A `user` object has `email`, `username`, `bio`, `image` and `token`. New users get the `image.default` avatar. Email and username must be unique. Wrong credentials on login return `422` with `{"message": "invalid email or password"}`.
+
+### Profiles
+
+| Method | Path | Auth | Success |
+| --- | --- | --- | --- |
+| GET | `/profiles/{username}` | Optional | `200` `{"profile": {...}}` |
+| POST | `/profiles/{username}/follow` | Yes | `200` `{"profile": {...}}` |
+| DELETE | `/profiles/{username}/follow` | Yes | `200` `{"profile": {...}}` |
+
+A `profile` has `username`, `bio`, `image` and `following`. Unfollowing a user you do not follow returns `404`.
+
+### Articles
+
+| Method | Path | Auth | Success |
+| --- | --- | --- | --- |
+| GET | `/articles` | Optional | `200` `{"articles": [...], "articlesCount": n}` |
+| GET | `/articles/feed` | Yes | `200` `{"articles": [...], "articlesCount": n}` |
+| POST | `/articles` | Yes | `200` `{"article": {...}}` |
+| GET | `/articles/{slug}` | Optional | `200` `{"article": {...}}` |
+| PUT | `/articles/{slug}` | Yes, author only | `200` `{"article": {...}}` |
+| DELETE | `/articles/{slug}` | Yes, author only | `204` |
+| POST | `/articles/{slug}/favorite` | Yes | `200` `{"article": {...}}` |
+| DELETE | `/articles/{slug}/favorite` | Yes | `200` `{"article": {...}}` |
+
+- `GET /articles` query parameters: `tag`, `author` (username), `favorited` (username), `offset` (default `0`), `limit` (default `20`, max `100`). Results are newest first.
+- `GET /articles/feed` returns articles by users the caller follows, with `offset` and `limit`.
+- Create body: `{"article": {"title", "description", "body", "tagList"?}}`. `title`, `description` and `body` must not be blank, and the slug derived from the title must not already exist.
+- Update body: `{"article": {"title"?, "description"?, "body"?}}`. Changing the title also changes the slug.
+- An `article` has `slug`, `title`, `description`, `body`, `tagList`, `createdAt`, `updatedAt`, `favorited`, `favoritesCount` and `author` (a profile).
+
+The slug is the lower-cased title with whitespace and some punctuation replaced by `-` ([`Article.toSlug`](../src/main/java/io/spring/core/article/Article.java)).
+
+### Comments
+
+| Method | Path | Auth | Success |
+| --- | --- | --- | --- |
+| GET | `/articles/{slug}/comments` | Optional | `200` `{"comments": [...]}` |
+| POST | `/articles/{slug}/comments` | Yes | `201` `{"comment": {...}}` |
+| DELETE | `/articles/{slug}/comments/{id}` | Yes, comment author or article author | `204` |
+
+Create body: `{"comment": {"body"}}`. A `comment` has `id`, `body`, `createdAt`, `updatedAt` and `author`.
+
+### Tags
+
+| Method | Path | Auth | Success |
+| --- | --- | --- | --- |
+| GET | `/tags` | No | `200` `{"tags": [...]}` |
+
+### Errors
+
+| Status | When | Body |
+| --- | --- | --- |
+| `401` | Protected route without a valid token | empty |
+| `403` | Not allowed to modify the resource | empty |
+| `404` | Unknown slug, username or comment | empty |
+| `422` | Validation failure | `{"errors": {"<field>": ["<message>", ...]}}` |
+| `422` | Wrong login credentials | `{"message": "invalid email or password"}` |
+
+Validation errors are produced by [`CustomizeExceptionHandler`](../src/main/java/io/spring/api/exception/CustomizeExceptionHandler.java).
+
+## GraphQL
+
+- Endpoint: `POST /graphql`
+- GraphiQL IDE: `GET /graphiql`
+- Schema: [`schema.graphqls`](../src/main/resources/schema/schema.graphqls)
+
+Resolvers are in [`src/main/java/io/spring/graphql`](../src/main/java/io/spring/graphql). The `io.spring.graphql.types` classes and `DgsConstants` they use are generated from the schema by the DGS codegen Gradle plugin (`generateJava`, run automatically before `compileJava`).
+
+### Queries
+
+| Field | Arguments | Auth | Returns |
+| --- | --- | --- | --- |
+| `article` | `slug` | Optional | `Article` |
+| `articles` | `first`/`after` or `last`/`before`, `authoredBy`, `favoritedBy`, `withTag` | Optional | `ArticlesConnection` |
+| `feed` | `first`/`after` or `last`/`before` | Yes | `ArticlesConnection` |
+| `me` | | Yes | `User` |
+| `profile` | `username` | Optional | `ProfilePayload` |
+| `tags` | | No | `[String]` |
+
+`Article.comments` and `Profile.articles`, `Profile.favorites` and `Profile.feed` are paginated connections with the same arguments.
+
+### Mutations
+
+| Field | Arguments | Auth | Returns |
+| --- | --- | --- | --- |
+| `createUser` | `input: {email, username, password}` | No | `UserResult` (`UserPayload` or `Error`) |
+| `login` | `email`, `password` | No | `UserPayload` |
+| `updateUser` | `changes: {email, username, password, image, bio}` | Yes | `UserPayload` |
+| `followUser` / `unfollowUser` | `username` | Yes | `ProfilePayload` |
+| `createArticle` | `input: {title, description, body, tagList}` | Yes | `ArticlePayload` |
+| `updateArticle` | `slug`, `changes: {title, description, body}` | Yes, author only | `ArticlePayload` |
+| `favoriteArticle` / `unfavoriteArticle` | `slug` | Yes | `ArticlePayload` |
+| `deleteArticle` | `slug` | Yes, author only | `DeletionStatus` |
+| `addComment` | `slug`, `body` | Yes | `CommentPayload` |
+| `deleteComment` | `slug`, `id` | Yes, comment or article author | `DeletionStatus` |
+
+`createUser` returns validation problems as data (an `Error` with `message: "BAD_REQUEST"` and `errors: [{key, value}]`). Other mutations report errors in the standard GraphQL `errors` array: bad login credentials as `UNAUTHENTICATED`, and bean-validation failures as `BAD_REQUEST` with per-field messages in `extensions` ([`GraphQLCustomizeExceptionHandler`](../src/main/java/io/spring/graphql/exception/GraphQLCustomizeExceptionHandler.java)).
+
+### Pagination
+
+Connections follow the Relay style: `edges { cursor node }` plus `pageInfo { startCursor endCursor hasNextPage hasPreviousPage }`.
+
+- Pass `first` (optionally with `after`) to page forward, or `last` (optionally with `before`) to page backward. Passing neither is an error.
+- Page size is capped at 1000.
+- A cursor is an epoch-millisecond timestamp string.
+
+### Example
+
+```graphql
+mutation {
+  login(email: "jake@example.com", password: "secret") {
+    user { username token }
+  }
+}
+```
+
+```graphql
+query {
+  articles(first: 10, withTag: "dragons") {
+    edges {
+      cursor
+      node { slug title favoritesCount author { username } }
+    }
+    pageInfo { hasNextPage endCursor }
+  }
+}
+```
