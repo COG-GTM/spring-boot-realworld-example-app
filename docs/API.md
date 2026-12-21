@@ -97,7 +97,7 @@ Validation errors are produced by [`CustomizeExceptionHandler`](../src/main/java
 ## GraphQL
 
 - Endpoint: `POST /graphql`
-- GraphiQL IDE: `GET /graphiql`
+- GraphiQL IDE: `GET /graphiql`. It currently renders blank, because it loads unversioned React UMD scripts from unpkg that no longer exist; use another client against `/graphql`.
 - Schema: [`schema.graphqls`](../src/main/resources/schema/schema.graphqls)
 
 Resolvers are in [`src/main/java/io/spring/graphql`](../src/main/java/io/spring/graphql). The `io.spring.graphql.types` classes and `DgsConstants` they use are generated from the schema by the DGS codegen Gradle plugin (`generateJava`, run automatically before `compileJava`).
