@@ -109,7 +109,7 @@ Resolvers are in [`src/main/java/io/spring/graphql`](../src/main/java/io/spring/
 | `article` | `slug` | Optional | `Article` |
 | `articles` | `first`/`after` or `last`/`before`, `authoredBy`, `favoritedBy`, `withTag` | Optional | `ArticlesConnection` |
 | `feed` | `first`/`after` or `last`/`before` | Yes (anonymous calls fail with an internal error, not `UNAUTHENTICATED`) | `ArticlesConnection` |
-| `me` | | Yes | `User` |
+| `me` | | Yes (without an `Authorization` header it returns `me: null` plus an internal error, because `MeDatafetcher.getMe` requires the header) | `User` |
 | `profile` | `username` | Optional | `ProfilePayload` |
 | `tags` | | No | `[String]` |
 
