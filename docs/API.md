@@ -138,7 +138,7 @@ Connections follow the Relay style: `edges { cursor node }` plus `pageInfo { sta
 
 - Pass `first` (optionally with `after`) to page forward, or `last` (optionally with `before`) to page backward. Passing neither is an error. If both `first` and `last` are passed, `first` wins and `last`/`before` are silently ignored (despite the error text saying only one may be present).
 - Article connections cap the page size at 1000. A `first`/`last` of `0` or less is ignored and the default of 20 is used, so `first: 0` still returns articles. `Article.comments` does not apply a row limit in SQL; it drops one row past `first`/`last` and returns everything else, so its page size is not enforced.
-- A cursor is an epoch-millisecond timestamp string. `after`/`before` compare `created_at` strictly with no ID tie-breaker, so records that share the boundary timestamp are skipped.
+- A cursor is an epoch-millisecond timestamp string. `after`/`before` compare `created_at` strictly with no ID tie-breaker, so records that share the boundary timestamp are skipped. Article cursors encode `updatedAt` while the queries filter on `created_at`, so after an edit the boundary article can be repeated or neighbours skipped (follow-up #2).
 - `feed` and `Profile.feed` apply the SQL `limit` to article-tag join rows, so articles with several tags can shrink a page and make `hasNextPage` report `false` while older articles remain. The REST feed (`/articles/feed`) has the same row-vs-article limit problem and can return short pages. When the limit cuts through an article's tag rows, that article's `tagList` is silently missing some tags.
 
 ### Example
