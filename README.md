@@ -140,7 +140,7 @@ src/main/java/io/spring
     ├── mybatis/mapper/         write-side MyBatis mappers
     ├── mybatis/readservice/    read-side MyBatis query interfaces
     ├── repository/             MyBatis implementations of the core repositories
-    └── service/                DefaultJwtService (JJWT, HS512)
+    └── service/                DefaultJwtService (JJWT, HMAC; HS512 with a 64+ byte key)
 
 src/main/resources
 ├── application.properties      runtime config (datasource, JWT, MyBatis, default avatar)

@@ -8,7 +8,7 @@ Clients obtain a JWT from registration or login (REST `POST /users`, `POST /user
 
     Authorization: Token <jwt>
 
-[`JwtTokenFilter`](../src/main/java/io/spring/api/security/JwtTokenFilter.java) takes the second space-separated part of the header, validates it with [`DefaultJwtService`](../src/main/java/io/spring/infrastructure/service/DefaultJwtService.java) (HS512, key `jwt.secret`, lifetime `jwt.sessionTime` seconds), and loads the user whose id is the token's `sub` claim. Invalid or expired tokens are ignored, so the request continues as anonymous.
+[`JwtTokenFilter`](../src/main/java/io/spring/api/security/JwtTokenFilter.java) takes the second space-separated part of the header, validates it with [`DefaultJwtService`](../src/main/java/io/spring/infrastructure/service/DefaultJwtService.java) (HMAC key `jwt.secret`, lifetime `jwt.sessionTime` seconds; tokens are HS512 only when the key is at least 64 bytes, because JJWT picks HS256/HS384/HS512 from the key length), and loads the user whose id is the token's `sub` claim. Invalid or expired tokens are ignored, so the request continues as anonymous.
 
 Access rules live in [`WebSecurityConfig`](../src/main/java/io/spring/api/security/WebSecurityConfig.java):
 
