@@ -24,6 +24,8 @@ Request and response bodies are JSON wrapped in a root key, as in the [RealWorld
 
 ### Users
 
+Body columns and descriptions below list field names, not literal JSON. `?` marks an optional field, and all values are strings except `tagList`, which is an array of strings. For example, registration sends `{"user": {"email": "jake@example.com", "username": "jake", "password": "secret"}}`.
+
 | Method | Path | Auth | Body | Success |
 | --- | --- | --- | --- | --- |
 | POST | `/users` | No | `{"user": {"email", "username", "password"}}` | `201` `{"user": {...}}` |
