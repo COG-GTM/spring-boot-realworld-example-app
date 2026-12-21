@@ -106,7 +106,7 @@ Resolvers are in [`src/main/java/io/spring/graphql`](../src/main/java/io/spring/
 | --- | --- | --- | --- |
 | `article` | `slug` | Optional | `Article` |
 | `articles` | `first`/`after` or `last`/`before`, `authoredBy`, `favoritedBy`, `withTag` | Optional | `ArticlesConnection` |
-| `feed` | `first`/`after` or `last`/`before` | Yes | `ArticlesConnection` |
+| `feed` | `first`/`after` or `last`/`before` | Yes (anonymous calls fail with an internal error, not `UNAUTHENTICATED`) | `ArticlesConnection` |
 | `me` | | Yes | `User` |
 | `profile` | `username` | Optional | `ProfilePayload` |
 | `tags` | | No | `[String]` |
