@@ -86,4 +86,16 @@ public class DefaultJwtServiceTest {
     Assertions.assertEquals(Optional.of(user.getId()), hs512Service.getSubFromToken(token));
     Assertions.assertFalse(otherHs512Service.getSubFromToken(token).isPresent());
   }
+
+  @Test
+  public void should_accept_unexpired_token_issued_by_jjwt_0_11_2() {
+    JwtService hs512Service =
+        new DefaultJwtService(
+            "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", 3600);
+    // Minted with jjwt 0.11.2 (pre-upgrade) using the secret above; expires 2100-01-01.
+    String token =
+        "eyJhbGciOiJIUzUxMiJ9.eyJzdWIiOiJwcmUtdXBncmFkZS11c2VyIiwiZXhwIjo0MTAyNDQ0ODAwfQ.sQh3A_o_NdRkRNO_J0Ozk4bqXdDc48831EXuYHRZ-Hro93XDUfztTtn-b6zWX3O1s3tQx9iuE1hGVx5ZxAAmKQ";
+
+    Assertions.assertEquals(Optional.of("pre-upgrade-user"), hs512Service.getSubFromToken(token));
+  }
 }
