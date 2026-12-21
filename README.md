@@ -163,7 +163,7 @@ Key properties in [`application.properties`](src/main/resources/application.prop
 | `jwt.sessionTime` | Token lifetime in seconds (default `86400`, 24 hours) |
 | `image.default` | Avatar URL assigned to newly registered users |
 
-Any of these can be overridden with standard Spring Boot mechanisms. Prefer environment variables for secrets, for example `JWT_SECRET=... ./gradlew bootRun`. Avoid passing `--jwt.secret=...` on the command line, because process arguments are visible to other users on the host. The `jwt.secret` committed in the repository is for local development only; always override it in any shared or deployed environment.
+Any of these can be overridden with standard Spring Boot mechanisms. Prefer environment variables for secrets, loaded without typing the value into the shell (which would record it in shell history). For example, use `export JWT_SECRET="$(cat /path/to/jwt-secret)"`, or a secrets manager or orchestrator that injects `JWT_SECRET`, then run `./gradlew bootRun`. Avoid passing `--jwt.secret=...` on the command line, because process arguments are visible to other users on the host. The `jwt.secret` committed in the repository is for local development only; always override it in any shared or deployed environment.
 
 ## Database
 
