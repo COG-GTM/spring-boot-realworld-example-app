@@ -46,7 +46,7 @@ The code is split into layers inspired by Domain-Driven Design, with a CQRS-styl
 
 - Schema: [`V1__create_tables.sql`](../src/main/resources/db/migration/V1__create_tables.sql), applied by Flyway at startup. Tables: `users`, `articles`, `article_favorites`, `follows`, `tags`, `article_tags`, `comments`. All ids are UUID strings.
 - SQL: MyBatis XML files in [`src/main/resources/mapper`](../src/main/resources/mapper). `TransferData.xml` holds the shared result maps for read DTOs.
-- MyBatis settings (`application.properties`): `map-underscore-to-camel-case`, the second-level cache, a 3000 ms statement timeout, and type handlers from `io.spring.infrastructure.mybatis`.
+- MyBatis settings (`application.properties`): `map-underscore-to-camel-case`, the second-level cache, a `default-statement-timeout` of 3000 (MyBatis reads this in seconds, so it is 50 minutes), and type handlers from `io.spring.infrastructure.mybatis`.
 
 ## Testing
 
