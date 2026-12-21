@@ -33,7 +33,7 @@ Body columns and descriptions below list field names, not literal JSON. `?` mark
 | GET | `/user` | Yes | | `200` `{"user": {...}}` |
 | PUT | `/user` | Yes | `{"user": {"email"?, "username"?, "password"?, "bio"?, "image"?}}` | `200` `{"user": {...}}` |
 
-A `user` object has `email`, `username`, `bio`, `image` and `token`. New users get the `image.default` avatar. Email and username must be unique. Wrong credentials on login return `422` with `{"message": "invalid email or password"}`.
+A `user` object has `email`, `username`, `bio`, `image` and `token`. **Known bug:** changing `password` through `PUT /user` (or GraphQL `updateUser`) stores it unhashed, while login compares against a BCrypt hash, so the user can no longer log in with the new password. New users get the `image.default` avatar. Email and username must be unique. Wrong credentials on login return `422` with `{"message": "invalid email or password"}`.
 
 ### Profiles
 
