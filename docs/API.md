@@ -1,6 +1,6 @@
 # API reference
 
-The application exposes the same functionality over REST and GraphQL. Both are served from the root of the server (default http://localhost:8080) and share the same authentication.
+The application exposes mostly the same functionality over REST and GraphQL. They are not identical: for example, GraphQL `Profile.feed` returns the feed of any profile owner, while REST `GET /articles/feed` only returns the signed-in caller's feed. Both are served from the root of the server (default http://localhost:8080) and share the same authentication.
 
 ## Authentication
 
