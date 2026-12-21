@@ -35,7 +35,7 @@ A JDK between **11 and 17**. The project targets Java 11, and the bundled Gradle
 
     ./gradlew bootRun
 
-The server listens on http://localhost:8080. To check that it works:
+The server listens on port 8080 on all network interfaces (the Spring Boot default), so it is reachable from other hosts unless a firewall blocks it. Set `server.address=127.0.0.1` to bind it to loopback only. Locally it is at http://localhost:8080. To check that it works:
 
     curl http://localhost:8080/tags
 
