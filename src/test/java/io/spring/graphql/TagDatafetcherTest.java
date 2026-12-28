@@ -2,6 +2,9 @@ package io.spring.graphql;
 
 import static java.util.Arrays.asList;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
 import graphql.ErrorType;
@@ -11,14 +14,20 @@ import java.util.List;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.web.servlet.MockMvc;
 
 @SpringBootTest
 @ActiveProfiles("test")
+@AutoConfigureMockMvc
 public class TagDatafetcherTest {
   @Autowired private DgsQueryExecutor dgsQueryExecutor;
+
+  @Autowired private MockMvc mvc;
 
   @MockBean private TagsQueryService tagsQueryService;
 
@@ -38,5 +47,18 @@ public class TagDatafetcherTest {
     Assertions.assertEquals(1, errors.size());
     Assertions.assertEquals(ErrorType.ValidationError, errors.get(0).getErrorType());
     Assertions.assertTrue(errors.get(0).getMessage().contains("unknownField"));
+  }
+
+  @Test
+  public void should_serve_tags_over_graphql_endpoint_without_authentication() throws Exception {
+    when(tagsQueryService.allTags()).thenReturn(asList("java", "spring"));
+
+    mvc.perform(
+            post("/graphql")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"query\":\"{ tags }\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.data.tags[0]").value("java"))
+        .andExpect(jsonPath("$.data.tags[1]").value("spring"));
   }
 }
