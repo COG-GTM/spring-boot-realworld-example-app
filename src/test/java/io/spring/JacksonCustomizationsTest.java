@@ -1,8 +1,8 @@
 package io.spring;
 
+import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import java.util.HashMap;
-import java.util.Map;
+import java.io.StringWriter;
 import org.joda.time.DateTime;
 import org.joda.time.DateTimeZone;
 import org.junit.jupiter.api.Assertions;
@@ -29,9 +29,13 @@ public class JacksonCustomizationsTest {
 
   @Test
   public void should_serialize_null_date_time_as_null() throws Exception {
-    Map<String, Object> value = new HashMap<>();
-    value.put("createdAt", null);
+    StringWriter writer = new StringWriter();
+    JsonGenerator gen = objectMapper.getFactory().createGenerator(writer);
 
-    Assertions.assertEquals("{\"createdAt\":null}", objectMapper.writeValueAsString(value));
+    new JacksonCustomizations.DateTimeSerializer()
+        .serialize(null, gen, objectMapper.getSerializerProvider());
+    gen.flush();
+
+    Assertions.assertEquals("null", writer.toString());
   }
 }
