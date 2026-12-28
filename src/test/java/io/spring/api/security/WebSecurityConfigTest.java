@@ -1,5 +1,6 @@
 package io.spring.api.security;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -34,7 +35,10 @@ public class WebSecurityConfigTest {
                 .header("Access-Control-Request-Method", "POST")
                 .header("Access-Control-Request-Headers", "Authorization,Content-Type"))
         .andExpect(status().isOk())
-        .andExpect(header().string("Access-Control-Allow-Origin", "*"));
+        .andExpect(header().string("Access-Control-Allow-Origin", "*"))
+        .andExpect(header().string("Access-Control-Allow-Methods", containsString("POST")))
+        .andExpect(header().string("Access-Control-Allow-Headers", containsString("Authorization")))
+        .andExpect(header().string("Access-Control-Allow-Headers", containsString("Content-Type")));
   }
 
   @Test
