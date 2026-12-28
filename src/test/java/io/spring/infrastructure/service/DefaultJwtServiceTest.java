@@ -51,6 +51,7 @@ public class DefaultJwtServiceTest {
     User user = new User("email@email.com", "username", "123", "", "");
     long before = System.currentTimeMillis();
     String token = jwtService.toToken(user);
+    long after = System.currentTimeMillis();
 
     Claims claims =
         Jwts.parserBuilder()
@@ -60,9 +61,9 @@ public class DefaultJwtServiceTest {
             .parseClaimsJws(token)
             .getBody();
 
-    long expectedExpiration = before + 3600 * 1000L;
-    Assertions.assertTrue(claims.getExpiration().getTime() >= expectedExpiration - 1000);
-    Assertions.assertTrue(claims.getExpiration().getTime() <= expectedExpiration + 5000);
+    long expiration = claims.getExpiration().getTime();
+    Assertions.assertTrue(expiration >= before + 3600 * 1000L - 1000);
+    Assertions.assertTrue(expiration <= after + 3600 * 1000L);
   }
 
   @Test
