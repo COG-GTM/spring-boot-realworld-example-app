@@ -4,6 +4,8 @@ import static java.util.Arrays.asList;
 import static org.mockito.Mockito.when;
 
 import com.netflix.graphql.dgs.DgsQueryExecutor;
+import graphql.ErrorType;
+import graphql.GraphQLError;
 import io.spring.application.TagsQueryService;
 import java.util.List;
 import org.junit.jupiter.api.Assertions;
@@ -31,6 +33,10 @@ public class TagDatafetcherTest {
 
   @Test
   public void should_return_validation_error_for_unknown_field() {
-    Assertions.assertFalse(dgsQueryExecutor.execute("{ unknownField }").getErrors().isEmpty());
+    List<GraphQLError> errors = dgsQueryExecutor.execute("{ unknownField }").getErrors();
+
+    Assertions.assertEquals(1, errors.size());
+    Assertions.assertEquals(ErrorType.ValidationError, errors.get(0).getErrorType());
+    Assertions.assertTrue(errors.get(0).getMessage().contains("unknownField"));
   }
 }
