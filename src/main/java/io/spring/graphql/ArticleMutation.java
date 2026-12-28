@@ -8,6 +8,7 @@ import io.spring.api.exception.NoAuthorizationException;
 import io.spring.api.exception.ResourceNotFoundException;
 import io.spring.application.article.ArticleCommandService;
 import io.spring.application.article.NewArticleParam;
+import io.spring.application.article.UpdateArticleCommand;
 import io.spring.application.article.UpdateArticleParam;
 import io.spring.core.article.Article;
 import io.spring.core.article.ArticleRepository;
@@ -61,8 +62,10 @@ public class ArticleMutation {
     }
     article =
         articleCommandService.updateArticle(
-            article,
-            new UpdateArticleParam(params.getTitle(), params.getBody(), params.getDescription()));
+            new UpdateArticleCommand(
+                article,
+                new UpdateArticleParam(
+                    params.getTitle(), params.getBody(), params.getDescription())));
     return DataFetcherResult.<ArticlePayload>newResult()
         .data(ArticlePayload.newBuilder().build())
         .localContext(article)

@@ -27,7 +27,9 @@ public class ArticleCommandService {
     return article;
   }
 
-  public Article updateArticle(Article article, @Valid UpdateArticleParam updateArticleParam) {
+  public Article updateArticle(@Valid UpdateArticleCommand command) {
+    Article article = command.getTargetArticle();
+    UpdateArticleParam updateArticleParam = command.getParam();
     article.update(
         updateArticleParam.getTitle(),
         updateArticleParam.getDescription(),
